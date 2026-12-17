@@ -334,21 +334,21 @@
 
         // Background
         const bg = ctx.createLinearGradient(0, 0, 0, H);
-        bg.addColorStop(0, '#071430');
-        bg.addColorStop(0.5, '#0a1c44');
-        bg.addColorStop(1, '#050d24');
+        bg.addColorStop(0, '#031b63');
+        bg.addColorStop(0.5, '#0a3fb0');
+        bg.addColorStop(1, '#041c66');
         ctx.fillStyle = bg;
         ctx.fillRect(0, 0, W, H);
 
         // Side glows
         let glow = ctx.createRadialGradient(0, H / 2, 20, 0, H / 2, 420);
-        glow.addColorStop(0, 'rgba(56, 189, 248, 0.22)');
-        glow.addColorStop(1, 'rgba(56, 189, 248, 0)');
+        glow.addColorStop(0, 'rgba(15, 210, 255, 0.3)');
+        glow.addColorStop(1, 'rgba(15, 210, 255, 0)');
         ctx.fillStyle = glow;
         ctx.fillRect(0, 0, W, H);
         glow = ctx.createRadialGradient(W, H / 2, 20, W, H / 2, 420);
-        glow.addColorStop(0, 'rgba(192, 100, 255, 0.2)');
-        glow.addColorStop(1, 'rgba(192, 100, 255, 0)');
+        glow.addColorStop(0, 'rgba(155, 77, 255, 0.28)');
+        glow.addColorStop(1, 'rgba(155, 77, 255, 0)');
         ctx.fillStyle = glow;
         ctx.fillRect(0, 0, W, H);
 
@@ -376,8 +376,8 @@
         ctx.strokeRect(1, 1, W - 2, H - 2);
 
         // Paddles
-        drawPaddle(PADDLE.margin, state.playerY, '#4cd7ff', '#0a5bd6', state.hitFlash.player);
-        drawPaddle(W - PADDLE.margin - PADDLE.w, state.botY, '#d07bff', '#6a1fb8', state.hitFlash.bot);
+        drawPaddle(PADDLE.margin, state.playerY, '#0fd2ff', '#075ad6', state.hitFlash.player);
+        drawPaddle(W - PADDLE.margin - PADDLE.w, state.botY, '#c07bff', '#5b2be0', state.hitFlash.bot);
 
         // Ball trail
         const b = state.ball;

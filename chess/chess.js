@@ -665,6 +665,13 @@
     const newGameBtn = document.getElementById('new-game-btn');
     const changeModeBtn = document.getElementById('change-mode-btn');
     const soundBtn = document.getElementById('sound-btn');
+    const resignBtn = document.getElementById('resign-btn');
+    const drawBtn = document.getElementById('draw-btn');
+    const sideBtn = document.getElementById('side-btn');
+    const playerTopAvatar = document.getElementById('player-top-avatar');
+    const playerBottomAvatar = document.getElementById('player-bottom-avatar');
+    const playerTopAvatarImg = document.getElementById('player-top-avatar-img');
+    const playerBottomAvatarImg = document.getElementById('player-bottom-avatar-img');
     const modeOverlay = document.getElementById('mode-overlay');
     const overOverlay = document.getElementById('over-overlay');
     const overIcon = document.getElementById('over-icon');
@@ -689,6 +696,7 @@
         capturedByWhite: [],
         capturedByBlack: [],
         flip: false,
+        playerColor: 'w',
         botThinking: false,
         botDepth: 0,
         promoMoves: null,
@@ -783,6 +791,37 @@
             } else if (kind === 'draw') {
                 soundTone(ctx, 440, 0.16, 0.06, 0, 'sine');
                 soundTone(ctx, 440, 0.2, 0.05, 0.16, 'sine');
+            } else if (kind === 'sad') {
+                // The meme sad trombone: "womp, womp, womp, womppp".
+                const notes = [233.08, 220.0, 207.65, 174.61];
+                for (let i = 0; i < notes.length; i++) {
+                    const isLast = i === notes.length - 1;
+                    const start = ctx.currentTime + i * 0.38;
+                    const length = isLast ? 0.95 : 0.34;
+                    const end = start + length;
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    const filter = ctx.createBiquadFilter();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(notes[i] * 1.01, start);
+                    if (isLast) {
+                        osc.frequency.exponentialRampToValueAtTime(notes[i] * 0.68, end);
+                    } else {
+                        osc.frequency.exponentialRampToValueAtTime(notes[i] * 0.97, end);
+                    }
+                    filter.type = 'lowpass';
+                    filter.frequency.setValueAtTime(1050, start);
+                    filter.frequency.exponentialRampToValueAtTime(isLast ? 420 : 700, end);
+                    gain.gain.setValueAtTime(0.0001, start);
+                    gain.gain.exponentialRampToValueAtTime(0.12, start + 0.03);
+                    gain.gain.setValueAtTime(0.09, end - 0.06);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, end);
+                    osc.connect(filter);
+                    filter.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(start);
+                    osc.stop(end + 0.03);
+                }
             } else if (kind === 'start') {
                 soundTone(ctx, 440, 0.07, 0.05, 0, 'sine', 523);
                 soundTone(ctx, 660, 0.11, 0.055, 0.07, 'sine', 784);
@@ -1110,14 +1149,24 @@
             if (mode === 'friend') {
                 return st.winner === 'w' ? 'Checkmate — White wins!' : 'Checkmate — Black wins!';
             }
+            const playerWon = st.winner === ui.playerColor;
             if (mode === 'stockfish') {
-                return st.winner === 'w' ? 'Checkmate — you beat Stockfish!' : 'Checkmate — Stockfish wins.';
+                return playerWon ? 'Checkmate — you beat Stockfish!' : 'Checkmate — Stockfish wins.';
             }
-            return st.winner === 'w' ? 'Checkmate — you win!' : 'Checkmate — the bot wins.';
+            return playerWon ? 'Checkmate — you win!' : 'Checkmate — the bot wins.';
         }
-        if (st.reason === 'stalemate') return 'Draw by stalemate.';
+        if (st.reason === 'stalemate') return "Stalemate — it's a draw.";
         if (st.reason === 'fifty') return 'Draw by the 50-move rule.';
         if (st.reason === 'material') return 'Draw by insufficient material.';
+        if (st.reason === 'agreed') return 'Draw by agreement.';
+        if (st.reason === 'resign') {
+            if (mode === 'friend') {
+                const side = st.resignedBy === 'w' ? 'White' : 'Black';
+                const other = st.resignedBy === 'w' ? 'Black' : 'White';
+                return side + ' resigned — ' + other + ' wins!';
+            }
+            return 'You resigned — ' + (mode === 'stockfish' ? 'Stockfish wins.' : 'the bot wins.');
+        }
         return 'Game over.';
     }
 
@@ -1168,14 +1217,21 @@
             }
             container.replaceChildren(frag);
         };
-        // White's tray holds the black pieces that White captured, and vice versa.
-        fillTray(capturedBottom, ui.capturedByWhite);
-        fillTray(capturedTop, ui.capturedByBlack);
+        const topColor = ui.flip ? 'w' : 'b';
+        const bottomColor = ui.flip ? 'b' : 'w';
+        const trayFor = (color) => (color === 'w' ? ui.capturedByWhite : ui.capturedByBlack);
+        // A player's tray holds the enemy pieces that player captured.
+        fillTray(capturedTop, trayFor(topColor));
+        fillTray(capturedBottom, trayFor(bottomColor));
+        capturedTop.setAttribute('aria-label', 'Pieces captured by ' + (topColor === 'w' ? 'White' : 'Black'));
+        capturedBottom.setAttribute('aria-label', 'Pieces captured by ' + (bottomColor === 'w' ? 'White' : 'Black'));
 
         const sum = (list) => list.reduce((acc, p) => acc + (CAPTURE_VALUE[p[1]] || 0), 0);
-        const diff = sum(ui.capturedByWhite) - sum(ui.capturedByBlack);
-        materialBottom.textContent = diff > 0 ? '+' + diff : '';
-        materialTop.textContent = diff < 0 ? '+' + (-diff) : '';
+        const diffFor = (color) => sum(trayFor(color)) - sum(trayFor(color === 'w' ? 'b' : 'w'));
+        const topDiff = diffFor(topColor);
+        const bottomDiff = diffFor(bottomColor);
+        materialTop.textContent = topDiff > 0 ? '+' + topDiff : '';
+        materialBottom.textContent = bottomDiff > 0 ? '+' + bottomDiff : '';
     }
 
     function updateHud() {
@@ -1193,33 +1249,45 @@
             modeBadge.innerHTML = 'vs Stockfish · Elo <span class="infinity" aria-label="infinity">∞</span>';
         }
 
-        if (mode === 'friend') {
-            playerTopName.textContent = 'Black';
-            playerTopSub.textContent = 'Player 2';
-            playerBottomName.textContent = 'White';
-            playerBottomSub.textContent = 'Player 1';
-        } else if (mode === 'bot') {
-            playerTopName.textContent = 'Bot';
-            playerTopSub.textContent = 'Human-like · plays Black';
-            playerBottomName.textContent = 'You';
-            playerBottomSub.textContent = 'Plays White';
-        } else if (mode === 'stockfish') {
-            playerTopName.textContent = 'Stockfish';
-            playerTopSub.innerHTML = 'Elo <span class="infinity" aria-label="infinity">∞</span>';
-            playerBottomName.textContent = 'You';
-            playerBottomSub.textContent = 'Plays White';
-        } else {
-            playerTopName.textContent = 'Black';
-            playerTopSub.textContent = 'Plays black';
-            playerBottomName.textContent = 'White';
-            playerBottomSub.textContent = 'Plays white';
-        }
+        const topColor = ui.flip ? 'w' : 'b';
+        const bottomColor = ui.flip ? 'b' : 'w';
+        const playerInfo = (color) => {
+            const colorName = color === 'w' ? 'White' : 'Black';
+            if (!active) return { name: colorName, sub: 'Plays ' + colorName.toLowerCase() };
+            if (mode === 'friend') {
+                return { name: colorName, sub: color === 'w' ? 'Player 1' : 'Player 2' };
+            }
+            if (color === ui.playerColor) {
+                return { name: 'You', sub: 'Plays ' + colorName };
+            }
+            if (mode === 'stockfish') {
+                return { name: 'Stockfish', subHtml: 'Elo <span class="infinity" aria-label="infinity">∞</span>' };
+            }
+            return { name: 'Bot', sub: 'Human-like · plays ' + colorName };
+        };
+        const topInfo = playerInfo(topColor);
+        const bottomInfo = playerInfo(bottomColor);
+        playerTopName.textContent = topInfo.name;
+        if (topInfo.subHtml) playerTopSub.innerHTML = topInfo.subHtml;
+        else playerTopSub.textContent = topInfo.sub;
+        playerBottomName.textContent = bottomInfo.name;
+        if (bottomInfo.subHtml) playerBottomSub.innerHTML = bottomInfo.subHtml;
+        else playerBottomSub.textContent = bottomInfo.sub;
+        playerTopAvatar.className = 'player-avatar ' + (topColor === 'w' ? 'white' : 'black');
+        playerBottomAvatar.className = 'player-avatar ' + (bottomColor === 'w' ? 'white' : 'black');
+        playerTopAvatarImg.src = pieceImgSrc(topColor + 'K');
+        playerBottomAvatarImg.src = pieceImgSrc(bottomColor + 'K');
 
-        const topActive = active && !over && ui.state.turn === 'b';
-        const bottomActive = active && !over && ui.state.turn === 'w';
+        const topActive = active && !over && ui.state.turn === topColor;
+        const bottomActive = active && !over && ui.state.turn === bottomColor;
         playerTop.classList.toggle('active', topActive);
         playerBottom.classList.toggle('active', bottomActive);
-        playerTop.classList.toggle('thinking', topActive && ui.botThinking);
+
+        const engineColor = (mode === 'bot' || mode === 'stockfish')
+            ? (ui.playerColor === 'w' ? 'b' : 'w')
+            : null;
+        playerTop.classList.toggle('thinking', !!(active && !over && ui.botThinking && topColor === engineColor));
+        playerBottom.classList.toggle('thinking', !!(active && !over && ui.botThinking && bottomColor === engineColor));
 
         turnDot.className = 'turn-dot ' + (ui.state.turn === 'w' ? 'white' : 'black') +
             (!active || over ? ' is-hidden' : '');
@@ -1231,23 +1299,34 @@
             text = 'Choose a mode to start.';
         } else if (over) {
             text = resultText();
+        } else if (mode === 'friend') {
+            text = (ui.state.turn === 'w' ? 'White' : 'Black') + ' to move' + (ui.status.check ? ' · Check!' : '');
         } else if (ui.botThinking) {
             if (mode === 'stockfish') {
                 text = 'Stockfish is thinking…' + (ui.botDepth ? ' · depth ' + ui.botDepth : '');
             } else {
                 text = 'Bot is thinking…';
             }
-        } else if (mode === 'friend') {
-            text = (ui.state.turn === 'w' ? 'White' : 'Black') + ' to move' + (ui.status.check ? ' · Check!' : '');
+        } else if (ui.state.turn === ui.playerColor) {
+            text = 'Your turn — ' + (ui.playerColor === 'w' ? 'White' : 'Black') + (ui.status.check ? ' · Check!' : '');
         } else {
-            text = 'Your turn — White' + (ui.status.check ? ' · Check!' : '');
+            text = (mode === 'stockfish' ? 'Stockfish' : 'Bot') + ' to move.';
         }
         if (statusText.textContent !== text) statusText.textContent = text;
 
         const interactive = active && !ui.promoMoves && !over;
         newGameBtn.disabled = !active;
         changeModeBtn.disabled = !active;
-        undoBtn.disabled = !active || !ui.history.length || !!ui.promoMoves || over;
+        let canUndo = active && !over && !ui.promoMoves && ui.history.length > 0;
+        if (canUndo && mode !== 'friend' && ui.state.turn === ui.playerColor && ui.history.length < 2) {
+            canUndo = false;
+        }
+        undoBtn.disabled = !canUndo;
+        resignBtn.disabled = !interactive;
+        drawBtn.disabled = !interactive;
+        sideBtn.hidden = !active || mode === 'friend';
+        sideBtn.textContent = ui.playerColor === 'w' ? 'Play as Black' : 'Play as White';
+        sideBtn.disabled = !interactive || ui.history.length > 0;
         flipBtn.disabled = false;
         boardEl.classList.toggle('can-grab', interactive && !ui.botThinking);
     }
@@ -1263,12 +1342,12 @@
         let icon = '♟';
         let soundKind = 'draw';
 
-        if (st.reason === 'checkmate') {
-            const playerWon = st.winner === 'w' && mode !== 'friend';
+                if (st.reason === 'checkmate') {
+            const playerWon = st.winner === ui.playerColor && mode !== 'friend';
             if (mode === 'friend') {
                 title = st.winner === 'w' ? 'White wins!' : 'Black wins!';
                 sub = 'Checkmate.';
-            } else if (st.winner === 'w') {
+            } else if (st.winner === ui.playerColor) {
                 title = mode === 'stockfish' ? 'You beat Stockfish!' : 'You win!';
                 sub = 'Checkmate. Brilliant play.';
                 icon = '🏆';
@@ -1279,10 +1358,10 @@
             }
             soundKind = mode === 'friend' ? 'win' : (playerWon ? 'win' : 'lose');
         } else if (st.reason === 'stalemate') {
-            title = 'Draw';
-            sub = 'Stalemate — no legal moves and no check.';
+            title = 'Stalemate.';
+            sub = 'Draw — no legal moves and no check.';
             icon = '🤝';
-            soundKind = 'draw';
+            soundKind = 'sad';
         } else if (st.reason === 'fifty') {
             title = 'Draw';
             sub = 'Draw by the 50-move rule.';
@@ -1293,10 +1372,29 @@
             sub = 'Draw by insufficient material.';
             icon = '🤝';
             soundKind = 'draw';
+        } else if (st.reason === 'agreed') {
+            title = 'Draw';
+            sub = 'Draw by agreement.';
+            icon = '🤝';
+            soundKind = 'draw';
+        } else if (st.reason === 'resign') {
+            icon = '🏳️';
+            if (mode === 'friend') {
+                title = st.resignedBy === 'w' ? 'Black wins!' : 'White wins!';
+                sub = (st.resignedBy === 'w' ? 'White' : 'Black') + ' resigned.';
+            } else {
+                title = mode === 'stockfish' ? 'Stockfish wins' : 'The bot wins';
+                sub = 'You resigned.';
+            }
+            soundKind = 'lose';
         }
 
         overIcon.textContent = icon;
-        overEyebrow.textContent = mode === 'friend' ? 'Game over' : (mode === 'stockfish' ? 'Vs Stockfish · Elo ∞' : 'Game over');
+        if (mode === 'stockfish') {
+            overEyebrow.innerHTML = 'Vs Stockfish · Elo <span class="infinity" aria-label="infinity">∞</span>';
+        } else {
+            overEyebrow.textContent = 'Game over';
+        }
         overTitle.textContent = title;
         overSub.textContent = sub;
         overOverlay.classList.remove('hidden');
@@ -1329,7 +1427,7 @@
     function canPlayerMove() {
         if (!ui.game.active || ui.status.over || ui.botThinking) return false;
         if (ui.promoMoves) return false;
-        if (ui.game.mode !== 'friend' && ui.state.turn !== 'w') return false;
+        if (ui.game.mode !== 'friend' && ui.state.turn !== ui.playerColor) return false;
         return true;
     }
 
@@ -1409,14 +1507,16 @@
             return;
         }
 
-        if ((ui.game.mode === 'bot' || ui.game.mode === 'stockfish') && ui.state.turn === 'b') {
+        const botColor = ui.playerColor === 'w' ? 'b' : 'w';
+        if ((ui.game.mode === 'bot' || ui.game.mode === 'stockfish') && ui.state.turn === botColor) {
             scheduleBot();
         }
     }
 
     function scheduleBot() {
-        if (!ui.game.active || ui.status.over || ui.state.turn !== 'b') return;
+        if (!ui.game.active || ui.status.over) return;
         if (ui.game.mode !== 'bot' && ui.game.mode !== 'stockfish') return;
+        if (ui.state.turn === ui.playerColor) return;
         const token = gameToken;
         ui.botThinking = true;
         ui.botDepth = 0;
@@ -1468,12 +1568,14 @@
             updateHud();
             return;
         }
+        // When the bot opens as White, give the player a moment to switch sides.
+        const delay = ui.history.length === 0 ? Math.max(res.delay, 1100) : res.delay;
         botTimer = setTimeout(() => {
             botTimer = null;
             if (token !== gameToken || !ui.game.active || !ui.botThinking) return;
             ui.botThinking = false;
             applyAndFinish(res.move);
-        }, res.delay);
+        }, delay);
     }
 
     function cancelPending() {
@@ -1492,12 +1594,19 @@
         }
     }
 
-    function startGame(mode) {
+    function startGame(mode, keepSide) {
         cancelPending();
         stockfish.reset();
         hideResultOverlay();
         ui.game.mode = mode;
         ui.game.active = true;
+        if (mode === 'friend') {
+            ui.playerColor = 'w';
+            ui.flip = false;
+        } else {
+            if (!keepSide) ui.playerColor = 'w';
+            ui.flip = ui.playerColor === 'b';
+        }
         ui.botThinking = false;
         ui.botDepth = 0;
         ui.state = startState();
@@ -1512,12 +1621,14 @@
         ui.promoMoves = null;
         modeOverlay.classList.add('hidden');
         promoOverlay.classList.add('hidden');
+        buildSquares();
         rebuildPieces();
         renderMoveList();
         renderCaptured();
         updateHighlights();
         updateHud();
         playSound('start');
+        if (mode !== 'friend' && ui.state.turn !== ui.playerColor) scheduleBot();
     }
 
     function openModeChooser() {
@@ -1525,6 +1636,8 @@
         stockfish.reset();
         hideResultOverlay();
         ui.game.active = false;
+        ui.playerColor = 'w';
+        ui.flip = false;
         ui.botThinking = false;
         ui.botDepth = 0;
         ui.state = startState();
@@ -1537,6 +1650,7 @@
         ui.promoMoves = null;
         modeOverlay.classList.remove('hidden');
         promoOverlay.classList.add('hidden');
+        buildSquares();
         rebuildPieces();
         renderMoveList();
         renderCaptured();
@@ -1554,7 +1668,7 @@
         let plies = 1;
         if (ui.game.mode !== 'friend') {
             // Take back the bot's last move and your reply, so it is your turn again.
-            plies = ui.state.turn === 'w' ? 2 : 1;
+            plies = ui.state.turn === ui.playerColor ? 2 : 1;
         }
         const count = Math.min(plies, ui.history.length);
         for (let i = 0; i < count; i++) {
@@ -1588,6 +1702,71 @@
         void piecesLayer.offsetWidth;
         piecesLayer.classList.remove('no-anim');
         updateHighlights();
+        renderCaptured();
+        updateHud();
+    }
+
+    function endGameWith(reason, winner, resignedBy) {
+        if (!ui.game.active || ui.status.over || ui.promoMoves) return;
+        cancelPending();
+        stockfish.reset();
+        ui.botThinking = false;
+        ui.botDepth = 0;
+        ui.promoMoves = null;
+        promoOverlay.classList.add('hidden');
+        clearSelection();
+        ui.status = {
+            over: true,
+            check: ui.status.check,
+            moves: ui.status.moves,
+            reason: reason,
+            winner: winner || null,
+            resignedBy: resignedBy || null
+        };
+        updateHighlights();
+        updateHud();
+        const token = gameToken;
+        if (resultTimer) clearTimeout(resultTimer);
+        resultTimer = setTimeout(() => {
+            resultTimer = null;
+            if (token !== gameToken || !ui.game.active || !ui.status.over) return;
+            showResultOverlay();
+        }, 160);
+    }
+
+    function resignGame() {
+        if (!ui.game.active || ui.status.over || ui.promoMoves) return;
+        const resigner = ui.game.mode === 'friend' ? ui.state.turn : ui.playerColor;
+        endGameWith('resign', resigner === 'w' ? 'b' : 'w', resigner);
+    }
+
+    function agreeDraw() {
+        if (!ui.game.active || ui.status.over || ui.promoMoves) return;
+        endGameWith('agreed', null, null);
+    }
+
+    function setPlayerColor(color) {
+        if (!ui.game.active || ui.status.over || ui.promoMoves) return;
+        if (ui.game.mode !== 'bot' && ui.game.mode !== 'stockfish') return;
+        if (ui.playerColor === color || ui.history.length > 0) return;
+        cancelPending();
+        stockfish.reset();
+        ui.botThinking = false;
+        ui.botDepth = 0;
+        ui.playerColor = color;
+        ui.flip = color === 'b';
+        ui.state = startState();
+        ui.status = getStatus(ui.state);
+        clearSelection();
+        ui.lastMove = null;
+        buildSquares();
+        rebuildPieces();
+        renderMoveList();
+        renderCaptured();
+        updateHighlights();
+        updateHud();
+        playSound('start');
+        if (ui.state.turn !== ui.playerColor) scheduleBot();
     }
 
     // ---------------------------------------------------------
@@ -1776,7 +1955,7 @@
     });
 
     newGameBtn.addEventListener('click', () => {
-        if (ui.game.active && ui.game.mode) startGame(ui.game.mode);
+        if (ui.game.active && ui.game.mode) startGame(ui.game.mode, true);
     });
 
     changeModeBtn.addEventListener('click', () => {
@@ -1785,9 +1964,14 @@
 
     undoBtn.addEventListener('click', undoMove);
     flipBtn.addEventListener('click', flipBoard);
+    resignBtn.addEventListener('click', resignGame);
+    drawBtn.addEventListener('click', agreeDraw);
+    sideBtn.addEventListener('click', () => {
+        setPlayerColor(ui.playerColor === 'w' ? 'b' : 'w');
+    });
 
     overAgainBtn.addEventListener('click', () => {
-        if (ui.game.mode) startGame(ui.game.mode);
+        if (ui.game.mode) startGame(ui.game.mode, true);
     });
     overModeBtn.addEventListener('click', openModeChooser);
     overCloseBtn.addEventListener('click', hideResultOverlay);

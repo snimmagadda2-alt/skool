@@ -245,3 +245,225 @@ body::before {
         transition: none;
     }
 }
+
+/* =========================================================
+   Vault theme — matches the "Games?" button on the home page
+   ========================================================= */
+@property --vault-angle {
+    syntax: "<angle>";
+    inherits: false;
+    initial-value: 0deg;
+}
+
+:root {
+    --vault-deep: #031b63;
+    --vault-cyan: #0fd2ff;
+    --vault-blue: #3a6bff;
+    --vault-violet: #9b4dff;
+    --vault-ice: #b9f6ff;
+    --ink: #f4feff;
+    --muted: #c2dcff;
+}
+
+html {
+    background: #031b63;
+}
+
+body {
+    color: var(--ink);
+    background:
+        radial-gradient(circle at 12% 10%, rgba(15, 210, 255, 0.4), transparent 44%),
+        radial-gradient(circle at 88% 12%, rgba(155, 77, 255, 0.36), transparent 42%),
+        radial-gradient(circle at 50% 108%, rgba(58, 107, 255, 0.48), transparent 56%),
+        linear-gradient(160deg, #031b63 0%, #0642b8 44%, #041c66 100%);
+    background-attachment: fixed;
+}
+
+body::before {
+    background-image:
+        radial-gradient(2px 2px at 9% 18%, rgba(255, 255, 255, 0.95), transparent),
+        radial-gradient(2px 2px at 24% 66%, rgba(160, 240, 255, 0.9), transparent),
+        radial-gradient(3px 3px at 43% 12%, rgba(255, 255, 255, 0.85), transparent),
+        radial-gradient(2px 2px at 62% 38%, rgba(160, 240, 255, 0.9), transparent),
+        radial-gradient(2.5px 2.5px at 79% 74%, rgba(255, 255, 255, 0.85), transparent),
+        radial-gradient(2px 2px at 92% 26%, rgba(195, 180, 255, 0.9), transparent),
+        radial-gradient(2px 2px at 7% 86%, rgba(255, 255, 255, 0.75), transparent),
+        radial-gradient(2px 2px at 54% 90%, rgba(150, 230, 255, 0.8), transparent),
+        radial-gradient(2px 2px at 36% 44%, rgba(190, 170, 255, 0.75), transparent);
+}
+
+.home-link {
+    border: 2px solid rgba(185, 246, 255, 0.78);
+    background:
+        linear-gradient(120deg, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0) 34%),
+        linear-gradient(135deg, #031b63 0%, #075ad6 40%, #3a6bff 100%);
+    color: #f4feff;
+    font-style: italic;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    text-shadow: 0 0 6px rgba(0, 213, 255, 0.85), 0 2px 2px #00123a;
+    box-shadow:
+        0 0 10px rgba(90, 214, 255, 0.7),
+        0 0 24px rgba(0, 138, 255, 0.5),
+        inset 0 0 12px rgba(140, 236, 255, 0.4);
+}
+
+.home-link:hover,
+.home-link:focus-visible {
+    color: #ffffff;
+    border-color: #ffffff;
+    transform: translateY(-2px);
+    box-shadow:
+        0 0 16px rgba(120, 230, 255, 1),
+        0 0 40px rgba(0, 160, 255, 0.8),
+        inset 0 0 16px rgba(180, 246, 255, 0.65);
+    outline: none;
+}
+
+.home-link:focus-visible {
+    outline: 3px solid #ffe066;
+    outline-offset: 3px;
+}
+
+.eyebrow {
+    color: #9cf1ff;
+    letter-spacing: 0.32em;
+    text-shadow: 0 0 10px rgba(15, 210, 255, 0.8), 0 0 22px rgba(58, 107, 255, 0.7);
+}
+
+.hub-title {
+    font-style: italic;
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    background: linear-gradient(180deg, #ffffff 8%, #b4f4ff 46%, #2b9bff 80%, #3a6bff 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    filter: drop-shadow(0 0 6px rgba(15, 210, 255, 0.9)) drop-shadow(0 0 22px rgba(0, 138, 255, 0.75));
+}
+
+.hub-subtitle {
+    color: var(--muted);
+}
+
+.game-card,
+.chess-card,
+.pong-card,
+.darts-card {
+    --accent: #0fd2ff;
+    --accent-soft: rgba(15, 210, 255, 0.34);
+}
+
+.game-card {
+    border: 2px solid rgba(185, 246, 255, 0.62);
+    background:
+        linear-gradient(120deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0) 32%),
+        linear-gradient(135deg, #031b63 0%, #075ad6 30%, #0b8fe8 50%, #3a6bff 70%, #041c66 100%);
+    background-size: 100% 100%, 240% 240%;
+    box-shadow:
+        0 0 12px rgba(90, 214, 255, 0.5),
+        0 0 30px rgba(0, 138, 255, 0.42),
+        0 16px 36px rgba(0, 10, 50, 0.6),
+        inset 0 0 16px rgba(140, 236, 255, 0.36),
+        inset 0 -8px 16px rgba(0, 22, 92, 0.6);
+    animation: vault-shift 6s ease-in-out infinite;
+}
+
+.game-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    padding: 3px;
+    border-radius: inherit;
+    background: conic-gradient(from var(--vault-angle), #00e1ff, #2b5bff, #9b4dff, #00e1ff, #0cf0ff, #0a47ff, #00e1ff);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    animation: vault-spin 4.2s linear infinite;
+    pointer-events: none;
+}
+
+.card-glow {
+    background: radial-gradient(circle, rgba(15, 210, 255, 0.45), rgba(155, 77, 255, 0.24) 42%, transparent 66%);
+    opacity: 0.85;
+}
+
+.game-card:hover,
+.game-card:focus-visible {
+    transform: translateY(-7px) scale(1.025);
+    border-color: #ffffff;
+    filter: brightness(1.08) saturate(1.12);
+    box-shadow:
+        0 0 18px rgba(120, 230, 255, 1),
+        0 0 46px rgba(0, 160, 255, 0.9),
+        0 0 90px rgba(0, 90, 255, 0.7),
+        0 22px 44px rgba(0, 10, 50, 0.65),
+        inset 0 0 22px rgba(180, 246, 255, 0.55);
+}
+
+.game-card:focus-visible {
+    outline: 3px solid #ffe066;
+    outline-offset: 5px;
+}
+
+.card-icon {
+    filter: drop-shadow(0 0 14px rgba(15, 210, 255, 0.75)) drop-shadow(0 0 24px rgba(155, 77, 255, 0.55));
+}
+
+.card-name {
+    font-style: italic;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: #ffffff;
+    text-shadow: 0 0 6px #00d5ff, 0 0 16px #008cff, 0 2px 2px #00123a;
+}
+
+.card-desc {
+    color: #d7e8ff;
+}
+
+.card-cta {
+    padding: 0.58rem 1.3rem;
+    border: 2px solid #b9f6ff;
+    border-radius: 0.85rem;
+    background:
+        linear-gradient(120deg, rgba(255, 255, 255, 0.36) 0%, rgba(255, 255, 255, 0) 32%),
+        linear-gradient(135deg, #031b63 0%, #075ad6 28%, #0fd2ff 48%, #3a6bff 68%, #041c66 100%);
+    background-size: 100% 100%, 240% 240%;
+    color: #f4feff;
+    font-style: italic;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    text-shadow: 0 0 6px #00d5ff, 0 0 14px #008cff, 0 2px 2px #00123a;
+    box-shadow:
+        0 0 8px rgba(90, 214, 255, 0.75),
+        0 0 20px rgba(0, 138, 255, 0.55),
+        inset 0 0 10px rgba(140, 236, 255, 0.45);
+}
+
+.game-card:hover .card-cta,
+.game-card:focus-visible .card-cta {
+    background-position: 0 0, 100% 50%;
+    box-shadow:
+        0 0 14px rgba(120, 230, 255, 0.95),
+        0 0 34px rgba(0, 160, 255, 0.8),
+        inset 0 0 14px rgba(180, 246, 255, 0.7);
+}
+
+@keyframes vault-shift {
+    0%, 100% { background-position: 0 0, 0% 50%; }
+    50% { background-position: 0 0, 100% 50%; }
+}
+
+@keyframes vault-spin {
+    to { --vault-angle: 360deg; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .game-card,
+    .game-card::before {
+        animation: none;
+    }
+}

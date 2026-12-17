@@ -17,7 +17,7 @@
         <section class="chess-layout">
             <div class="board-column">
                 <div class="player-bar" id="player-top">
-                    <span class="player-avatar black" aria-hidden="true"><img src="pieces/bK.svg" alt=""></span>
+                    <span class="player-avatar black" id="player-top-avatar" aria-hidden="true"><img id="player-top-avatar-img" src="pieces/bK.svg" alt=""></span>
                     <div class="player-meta">
                         <span class="player-name" id="player-top-name">Black</span>
                         <span class="player-sub" id="player-top-sub">Plays black</span>
@@ -34,7 +34,7 @@
                 </div>
 
                 <div class="player-bar" id="player-bottom">
-                    <span class="player-avatar white" aria-hidden="true"><img src="pieces/wK.svg" alt=""></span>
+                    <span class="player-avatar white" id="player-bottom-avatar" aria-hidden="true"><img id="player-bottom-avatar-img" src="pieces/wK.svg" alt=""></span>
                     <div class="player-meta">
                         <span class="player-name" id="player-bottom-name">White</span>
                         <span class="player-sub" id="player-bottom-sub">Plays white</span>
@@ -66,6 +66,9 @@
                 <div class="actions">
                     <button id="undo-btn" type="button" class="btn btn-small" disabled>↶ Undo</button>
                     <button id="flip-btn" type="button" class="btn btn-small btn-ghost">⇅ Flip</button>
+                    <button id="resign-btn" type="button" class="btn btn-small btn-danger" disabled>Resign</button>
+                    <button id="draw-btn" type="button" class="btn btn-small btn-ghost" disabled>Draw</button>
+                    <button id="side-btn" type="button" class="btn btn-small span-2" disabled hidden>Play as Black</button>
                     <button id="new-game-btn" type="button" class="btn span-2" disabled>New Game</button>
                     <button id="change-mode-btn" type="button" class="btn btn-ghost span-2" disabled>Change Mode</button>
                     <button id="sound-btn" type="button" class="btn btn-small btn-ghost span-2" aria-pressed="true">🔊 Sound: On</button>
