@@ -145,15 +145,20 @@
     .games-cta {
         position: relative;
         display: flex;
-        justify-content: center;
+        justify-content: flex-start;
+        align-self: stretch;
+        box-sizing: border-box;
         margin: 2rem 0 2.25rem;
-        padding: 1rem 1.5rem;
+        padding: 1rem 1.5rem 1rem clamp(1.6rem, 5vw, 3.5rem);
     }
 
     .games-cta::before {
         content: "";
         position: absolute;
-        inset: 8% 2%;
+        top: 8%;
+        bottom: 8%;
+        left: clamp(1.3rem, 4.7vw, 3.2rem);
+        width: min(70vw, 440px);
         border-radius: 999px;
         background: radial-gradient(ellipse at center, rgba(0, 196, 255, 0.8), rgba(0, 84, 255, 0.4) 45%, transparent 72%);
         filter: blur(24px);

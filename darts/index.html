@@ -4,20 +4,31 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" type="image/png" href="../favicon.png">
-    <title>Darts</title>
+    <title>Darts 3D</title>
     <link rel="stylesheet" href="darts.css">
 </head>
 <body>
     <main class="darts-shell">
         <header class="darts-header">
+            <p class="eyebrow">3D Dartboard</p>
             <h1>🎯 Darts</h1>
             <p class="subtitle">Click the board to throw. 5 rounds, 3 darts each.</p>
         </header>
 
         <section class="darts-layout">
             <div class="board-panel">
-                <div class="board-wrap">
-                    <svg id="dartboard" viewBox="0 0 420 420" role="img" aria-label="Dartboard. Click to throw a dart."></svg>
+                <div class="scene" id="scene">
+                    <div class="scene-backdrop" aria-hidden="true"></div>
+                    <div class="stage" id="stage">
+                        <div class="frame frame-back" aria-hidden="true"></div>
+                        <div class="frame frame-mid" aria-hidden="true"></div>
+                        <div class="frame frame-rim" aria-hidden="true"></div>
+                        <div class="board-plane" id="board-plane">
+                            <svg id="dartboard" viewBox="0 0 420 420" role="img" aria-label="3D dartboard. Click to throw a dart."></svg>
+                            <div class="aim-ring" id="aim-ring" aria-hidden="true"></div>
+                            <div class="dart-layer" id="dart-layer" aria-hidden="true"></div>
+                        </div>
+                    </div>
                 </div>
                 <p class="board-caption" id="board-caption">Aim and click to throw dart 1 of 3.</p>
             </div>
@@ -26,6 +37,7 @@
                 <div class="stat-card total-card">
                     <span class="stat-label">Total score</span>
                     <span class="stat-value" id="total-score">0</span>
+                    <span class="total-sub" id="average-label">0.0 average per dart</span>
                 </div>
 
                 <div class="stats-row">

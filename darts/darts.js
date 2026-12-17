@@ -2,6 +2,7 @@
     'use strict';
 
     const SVG_NS = 'http://www.w3.org/2000/svg';
+    const VIEW = 420;
     const CX = 210;
     const CY = 210;
     const R_DOUBLE_OUT = 170;
@@ -16,9 +17,17 @@
 
     const ROUNDS = 5;
     const DARTS_PER_ROUND = 3;
+    const BASE_TILT_X = 5;
+    const BASE_TILT_Y = 0;
 
+    const scene = document.getElementById('scene');
+    const stage = document.getElementById('stage');
+    const boardPlane = document.getElementById('board-plane');
+    const dartLayer = document.getElementById('dart-layer');
+    const aimRing = document.getElementById('aim-ring');
     const svg = document.getElementById('dartboard');
     const totalScoreEl = document.getElementById('total-score');
+    const averageLabelEl = document.getElementById('average-label');
     const roundLabelEl = document.getElementById('round-label');
     const dartsLeftEl = document.getElementById('darts-left');
     const throwListEl = document.getElementById('throw-list');
@@ -31,8 +40,77 @@
     const finalNoteEl = document.getElementById('final-note');
     const playAgainBtn = document.getElementById('play-again-btn');
 
-    let marksLayer = null;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    const parallaxOn = !reduceMotion && finePointer;
 
+    let marksLayer = null;
+    let perspectivePx = 1100;
+
+    // =========================================================
+    // 3D projection helpers
+    // The board plane sits at z = 0 inside the stage. The stage is
+    // rotated by rotateX(rx) rotateY(ry) around its center, and the
+    // parent scene applies perspective with origin at its center.
+    // pointerToBoard() inverts that projection exactly, so clicks
+    // and the aim ring always match what is drawn on screen.
+    // =========================================================
+    const currentTilt = { rx: BASE_TILT_X, ry: BASE_TILT_Y };
+    const targetTilt = { rx: BASE_TILT_X, ry: BASE_TILT_Y };
+
+    function applyTilt() {
+        stage.style.transform =
+            'rotateX(' + currentTilt.rx.toFixed(3) + 'deg) rotateY(' + currentTilt.ry.toFixed(3) + 'deg)';
+    }
+
+    function readPerspective() {
+        const value = parseFloat(window.getComputedStyle(scene).perspective);
+        perspectivePx = Number.isFinite(value) && value > 0 ? value : 1100;
+    }
+
+    function clamp(v, min, max) {
+        return v < min ? min : v > max ? max : v;
+    }
+
+    function pointerToBoard(clientX, clientY) {
+        const rect = scene.getBoundingClientRect();
+        if (!rect.width || !rect.height) return null;
+        const sx = rect.width;
+        const sy = rect.height;
+        const dx = clientX - (rect.left + sx / 2);
+        const dy = clientY - (rect.top + sy / 2);
+
+        const rx = (currentTilt.rx * Math.PI) / 180;
+        const ry = (currentTilt.ry * Math.PI) / 180;
+        const sinX = Math.sin(rx);
+        const cosX = Math.cos(rx);
+        const tanX = Math.tan(rx);
+        const cosY = Math.cos(ry);
+        const tanY = Math.tan(ry);
+
+        // Solve for the point (x, y, 0) on the board plane that projects
+        // onto the screen offset (dx, dy).
+        const a = dy - dx * tanY * sinX;
+        const b = a * tanX - dx * tanY * cosX;
+        const denom = perspectivePx + b;
+        if (Math.abs(denom) < 1e-6) return null;
+        const t = perspectivePx / denom;
+        if (!Number.isFinite(t) || t <= 0) return null;
+
+        const lx = (dx * t) / cosY;
+        const ly = (t * a) / cosX;
+        const u = ((lx + sx / 2) / sx) * VIEW;
+        const v = ((ly + sy / 2) / sy) * VIEW;
+        return {
+            x: u,
+            y: v,
+            inside: u >= 0 && u <= VIEW && v >= 0 && v <= VIEW
+        };
+    }
+
+    // =========================================================
+    // Board drawing
+    // =========================================================
     function createSvg(tag, attrs) {
         const el = document.createElementNS(SVG_NS, tag);
         for (const key in attrs) el.setAttribute(key, attrs[key]);
@@ -148,14 +226,67 @@
         marksLayer.appendChild(g);
     }
 
-    function svgPoint(event) {
-        const ctm = svg.getScreenCTM();
-        if (!ctm) return null;
-        const pt = svg.createSVGPoint();
-        pt.x = event.clientX;
-        pt.y = event.clientY;
-        return pt.matrixTransform(ctm.inverse());
+    // =========================================================
+    // 3D darts
+    // Each dart is positioned at the landing point on the board plane.
+    // Its rig is rotated so the tip sits on the board and the barrel
+    // and flights stick out toward the viewer (+Z).
+    // =========================================================
+    function createDartElement(x, y, dartIdx) {
+        const dart = document.createElement('div');
+        dart.className = 'dart3d v' + (dartIdx % 3);
+        dart.style.left = (x / VIEW * 100).toFixed(3) + '%';
+        dart.style.top = (y / VIEW * 100).toFixed(3) + '%';
+        dart.style.setProperty('--spin', ((Math.random() * 2 - 1) * 42).toFixed(1) + 'deg');
+        dart.style.setProperty('--lean-x', ((Math.random() * 2 - 1) * 3.5).toFixed(1) + 'deg');
+        dart.style.setProperty('--lean-y', ((Math.random() * 2 - 1) * 3.5).toFixed(1) + 'deg');
+
+        const pivot = document.createElement('div');
+        pivot.className = 'dart-pivot';
+        const rig = document.createElement('div');
+        rig.className = 'dart-rig';
+        for (const part of ['dart-tip', 'dart-shaft', 'dart-barrel', 'dart-flight f-a', 'dart-flight f-b']) {
+            const el = document.createElement('span');
+            el.className = part;
+            rig.appendChild(el);
+        }
+        pivot.appendChild(rig);
+        dart.appendChild(pivot);
+        return dart;
     }
+
+    function shakeBoard() {
+        if (reduceMotion) return;
+        boardPlane.classList.remove('is-hit');
+        // Force a reflow so the animation restarts on every dart.
+        void boardPlane.offsetWidth;
+        boardPlane.classList.add('is-hit');
+    }
+
+    function landDart(x, y, dartIdx) {
+        const dart = createDartElement(x, y, dartIdx);
+        dartLayer.appendChild(dart);
+        hideAimRing();
+
+        if (reduceMotion) return;
+
+        game.flying = true;
+        dart.classList.add('flying');
+        let settled = false;
+        const settle = () => {
+            if (settled) return;
+            settled = true;
+            if (!dart.isConnected) return;
+            game.flying = false;
+            shakeBoard();
+        };
+        dart.addEventListener('animationend', settle, { once: true });
+        setTimeout(settle, 460);
+    }
+
+    boardPlane.addEventListener('animationend', (event) => {
+        if (event.target === boardPlane) boardPlane.classList.remove('is-hit');
+    });
 
     // =========================================================
     // Game state
@@ -168,9 +299,11 @@
         dartsThrown: 0,
         lastLabel: '—',
         over: false,
-        advancing: false
+        advancing: false,
+        flying: false
     };
     let advanceTimer = null;
+    let lastAimText = '';
 
     function ratingTitle(score) {
         if (score >= 600) return 'Legendary darts!';
@@ -182,6 +315,8 @@
 
     function updateUI() {
         totalScoreEl.textContent = String(game.total);
+        const avg = game.dartsThrown ? (game.total / game.dartsThrown).toFixed(1) : '0.0';
+        averageLabelEl.textContent = avg + ' average per dart';
         roundLabelEl.textContent = Math.min(game.round, ROUNDS) + ' / ' + ROUNDS;
         dartsLeftEl.textContent = String(game.over ? 0 : DARTS_PER_ROUND - game.dartInRound);
         lastDartEl.textContent = game.lastLabel;
@@ -210,6 +345,7 @@
         } else {
             boardCaptionEl.textContent = 'Aim and click to throw dart ' + (game.dartInRound + 1) + ' of ' + DARTS_PER_ROUND + '.';
         }
+        lastAimText = '';
     }
 
     function resetGame() {
@@ -225,14 +361,18 @@
         game.lastLabel = '—';
         game.over = false;
         game.advancing = false;
+        game.flying = false;
         marksLayer.replaceChildren();
+        dartLayer.replaceChildren();
         resultOverlay.classList.add('hidden');
+        hideAimRing();
         updateUI();
     }
 
     function finishGame() {
         game.over = true;
         game.advancing = false;
+        game.flying = false;
         const avg = game.dartsThrown ? (game.total / game.dartsThrown).toFixed(1) : '0.0';
         finalTitleEl.textContent = ratingTitle(game.total);
         finalScoreEl.textContent = String(game.total);
@@ -242,19 +382,20 @@
     }
 
     function throwDart(event) {
-        if (game.over || game.advancing) return;
-        const pt = svgPoint(event);
-        if (!pt) return;
+        if (game.over || game.advancing || game.flying) return;
+        const pt = pointerToBoard(event.clientX, event.clientY);
+        if (!pt || !pt.inside) return;
 
         const hit = computeHit(pt.x, pt.y);
+        const dartIdx = game.dartInRound;
         addMark(pt.x, pt.y);
+        landDart(pt.x, pt.y, dartIdx);
 
         game.total += hit.score;
         game.dartsThrown += 1;
         game.dartInRound += 1;
         game.roundThrows.push({ score: hit.score, label: hit.label });
         game.lastLabel = hit.score > 0 ? hit.label + ' · ' + hit.score : 'Miss';
-        updateUI();
 
         if (game.dartInRound >= DARTS_PER_ROUND) {
             game.advancing = true;
@@ -269,17 +410,89 @@
                     game.dartInRound = 0;
                     game.roundThrows = [];
                     game.advancing = false;
+                    game.flying = false;
                     marksLayer.replaceChildren();
+                    dartLayer.replaceChildren();
                     updateUI();
                 }
-            }, 1100);
+            }, 1200);
+        } else {
+            updateUI();
         }
     }
 
-    svg.addEventListener('click', throwDart);
+    // =========================================================
+    // Aiming and parallax
+    // =========================================================
+    function hideAimRing() {
+        aimRing.classList.remove('visible', 'miss');
+        lastAimText = '';
+    }
+
+    function updateAim(event) {
+        const pt = pointerToBoard(event.clientX, event.clientY);
+        if (!pt || !pt.inside) {
+            if (aimRing.classList.contains('visible')) {
+                hideAimRing();
+                updateUI();
+            }
+            return;
+        }
+        const hit = computeHit(pt.x, pt.y);
+        aimRing.style.left = (pt.x / VIEW * 100).toFixed(3) + '%';
+        aimRing.style.top = (pt.y / VIEW * 100).toFixed(3) + '%';
+        aimRing.classList.add('visible');
+        aimRing.classList.toggle('miss', hit.score === 0);
+
+        const aimText = 'Aim: ' + hit.label + (hit.score > 0 ? ' · ' + hit.score : '');
+        if (aimText !== lastAimText) {
+            lastAimText = aimText;
+            boardCaptionEl.textContent = aimText;
+        }
+    }
+
+    scene.addEventListener('pointermove', (event) => {
+        if (parallaxOn && event.pointerType !== 'touch') {
+            const rect = scene.getBoundingClientRect();
+            if (rect.width && rect.height) {
+                const nx = clamp(((event.clientX - rect.left) / rect.width) * 2 - 1, -1, 1);
+                const ny = clamp(((event.clientY - rect.top) / rect.height) * 2 - 1, -1, 1);
+                targetTilt.rx = BASE_TILT_X + ny * 4;
+                targetTilt.ry = nx * 8;
+            }
+        }
+        if (!game.over && !game.advancing && !game.flying) updateAim(event);
+    });
+
+    scene.addEventListener('pointerleave', () => {
+        targetTilt.rx = BASE_TILT_X;
+        targetTilt.ry = BASE_TILT_Y;
+        hideAimRing();
+        if (!game.over && !game.advancing) updateUI();
+    });
+
+    function parallaxLoop() {
+        const drx = targetTilt.rx - currentTilt.rx;
+        const dry = targetTilt.ry - currentTilt.ry;
+        if (Math.abs(drx) > 0.002 || Math.abs(dry) > 0.002) {
+            currentTilt.rx += drx * 0.1;
+            currentTilt.ry += dry * 0.1;
+            applyTilt();
+        }
+        window.requestAnimationFrame(parallaxLoop);
+    }
+
+    window.addEventListener('resize', () => {
+        readPerspective();
+    });
+
+    scene.addEventListener('click', throwDart);
     resetBtn.addEventListener('click', resetGame);
     playAgainBtn.addEventListener('click', resetGame);
 
+    readPerspective();
+    applyTilt();
+    if (parallaxOn) window.requestAnimationFrame(parallaxLoop);
     buildBoard();
     resetGame();
 })();
