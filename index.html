@@ -45,8 +45,8 @@
             
                          <br>
 
-            <div class="games-cta">
-                <a class="games-button" href="games/" aria-label="Games? Open the games folder">
+            <div class="games-cta" id="games-cta">
+                <a class="games-button" id="games-button" href="games/" draggable="false" aria-label="Games? Open the games folder. Hold left click and drag to move the button.">
                     <span class="games-spark games-spark-left" aria-hidden="true">✦</span>
                     <span class="games-spark games-spark-top" aria-hidden="true">✧</span>
                     <span class="games-button-text">Games?</span>
@@ -75,6 +75,97 @@
                                 `Avancerad stil, nivå ${nextLevel} av 5. Klicka för nivå ${nextLevel % 5 + 1}.`
                         );
                 });
+
+                // Drag the Games? button: hold left click, move, release to drop.
+                (function () {
+                        const cta = document.getElementById('games-cta');
+                        const button = document.getElementById('games-button');
+                        if (!cta || !button) return;
+                        const drag = {
+                                pointerId: null,
+                                startX: 0,
+                                startY: 0,
+                                originLeft: 0,
+                                originTop: 0,
+                                moved: false,
+                                suppressClick: false
+                        };
+                        const MARGIN = 8;
+
+                        function clampPosition(left, top) {
+                                const width = cta.offsetWidth;
+                                const height = cta.offsetHeight;
+                                const maxLeft = Math.max(MARGIN, window.innerWidth - width - MARGIN);
+                                const maxTop = Math.max(MARGIN, window.innerHeight - height - MARGIN);
+                                return {
+                                        left: Math.min(Math.max(MARGIN, left), maxLeft),
+                                        top: Math.min(Math.max(MARGIN, top), maxTop)
+                                };
+                        }
+
+                        button.addEventListener('pointerdown', (event) => {
+                                if (event.pointerType === 'mouse' && event.button !== 0) return;
+                                const rect = cta.getBoundingClientRect();
+                                drag.pointerId = event.pointerId;
+                                drag.startX = event.clientX;
+                                drag.startY = event.clientY;
+                                drag.originLeft = rect.left;
+                                drag.originTop = rect.top;
+                                drag.moved = false;
+                                drag.suppressClick = false;
+                                cta.classList.add('is-dragging');
+                                try {
+                                        button.setPointerCapture(event.pointerId);
+                                } catch (err) {
+                                        // ignore
+                                }
+                        });
+
+                        button.addEventListener('pointermove', (event) => {
+                                if (drag.pointerId !== event.pointerId) return;
+                                const dx = event.clientX - drag.startX;
+                                const dy = event.clientY - drag.startY;
+                                if (!drag.moved && Math.hypot(dx, dy) < 5) return;
+                                drag.moved = true;
+                                const pos = clampPosition(drag.originLeft + dx, drag.originTop + dy);
+                                cta.style.left = pos.left + 'px';
+                                cta.style.top = pos.top + 'px';
+                                cta.style.right = 'auto';
+                                cta.style.bottom = 'auto';
+                        });
+
+                        function endDrag(event) {
+                                if (drag.pointerId !== event.pointerId) return;
+                                drag.pointerId = null;
+                                cta.classList.remove('is-dragging');
+                                try {
+                                        if (button.hasPointerCapture(event.pointerId)) {
+                                                button.releasePointerCapture(event.pointerId);
+                                        }
+                                } catch (err) {
+                                        // ignore
+                                }
+                                if (drag.moved) drag.suppressClick = true;
+                        }
+
+                        button.addEventListener('pointerup', endDrag);
+                        button.addEventListener('pointercancel', endDrag);
+
+                        button.addEventListener('click', (event) => {
+                                if (!drag.suppressClick) return;
+                                drag.suppressClick = false;
+                                event.preventDefault();
+                                event.stopPropagation();
+                        });
+
+                        window.addEventListener('resize', () => {
+                                if (!cta.style.left) return;
+                                const rect = cta.getBoundingClientRect();
+                                const pos = clampPosition(rect.left, rect.top);
+                                cta.style.left = pos.left + 'px';
+                                cta.style.top = pos.top + 'px';
+                        });
+                })();
         </script>
 </body>
 </html>

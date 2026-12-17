@@ -13,6 +13,20 @@
 
     const MATE = 100000;
 
+    // Ten bot difficulties. Higher tiers search deeper and pick better moves.
+    const BOT_TIERS = [
+        { tier: 1, name: 'Noob', elo: '50-200 elo', depth: 1, temp: 320, maxLoss: 2500, noise: 45, delayMin: 350, delayMax: 750 },
+        { tier: 2, name: 'Decent', elo: '200-500 elo', depth: 1, temp: 200, maxLoss: 1400, noise: 30, delayMin: 400, delayMax: 850 },
+        { tier: 3, name: 'Good', elo: '550-700 elo', depth: 2, temp: 130, maxLoss: 800, noise: 22, delayMin: 450, delayMax: 900 },
+        { tier: 4, name: 'Amazing', elo: '750-1000 elo', depth: 2, temp: 95, maxLoss: 550, noise: 16, delayMin: 500, delayMax: 950 },
+        { tier: 5, name: 'Insane', elo: '1150-1300 elo', depth: 3, temp: 70, maxLoss: 380, noise: 12, delayMin: 550, delayMax: 1050 },
+        { tier: 6, name: 'Arena Master', elo: '1400-1600 elo', depth: 3, temp: 50, maxLoss: 220, noise: 8, delayMin: 600, delayMax: 1150 },
+        { tier: 7, name: 'Chess Pro', elo: '1700-2000 elo', depth: 3, temp: 32, maxLoss: 110, noise: 5, delayMin: 650, delayMax: 1250 },
+        { tier: 8, name: 'Candidate Master [CM]', elo: '2200-2300 elo', depth: 4, temp: 18, maxLoss: 45, noise: 3, delayMin: 700, delayMax: 1350 },
+        { tier: 9, name: 'International Master [IM]', elo: '2400-2500 elo', depth: 4, temp: 8, maxLoss: 14, noise: 1, delayMin: 750, delayMax: 1450 },
+        { tier: 10, name: 'Grandmaster [GM]', elo: '2500+ elo', depth: 4, temp: 0.8, maxLoss: 0, noise: 0, delayMin: 800, delayMax: 1550 }
+    ];
+
     const inside = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
     const squareName = (r, c) => FILES[c] + (8 - r);
 
@@ -530,11 +544,12 @@
     // and a natural thinking time. It never misses a forced mate.
     function pickHumanMove(s, opts) {
         const options = opts || {};
+        const tier = options.tier || null;
         const moves = legalMoves(s, s.turn);
         if (!moves.length) return null;
         orderMoves(moves);
 
-        const depth = options.depth || 3;
+        const depth = options.depth || (tier && tier.depth) || 3;
         const scored = [];
         for (const m of moves) {
             const score = -negamax(applyMove(s, m), depth - 1, -Infinity, Infinity);
@@ -544,42 +559,57 @@
 
         const best = scored[0].score;
         const ply = (s.fullmove - 1) * 2 + (s.turn === 'b' ? 1 : 0);
-
-        // Base "human temperature": higher = more willing to try non-best moves.
-        let temp = 42;
-        if (ply < 8) temp = 105;
-        else if (ply < 24) temp = 52;
-        else if (ply < 44) temp = 38;
-
-        let falseStep = Math.random();
         const forcedMate = best >= MATE - 1000;
         const inTrouble = best <= -250;
-        if (forcedMate) {
-            temp = 1;
-        } else if (inTrouble) {
-            // A player who is losing searches for tricks, but also takes more risks.
-            temp *= 1.15;
-            if (falseStep < 0.08) temp *= 2.4;
-        } else if (falseStep < 0.06) {
-            temp *= 2.7;
-        } else if (falseStep < 0.2) {
-            temp *= 1.55;
+
+        let temp;
+        let maxLoss;
+        let noiseRange;
+        if (tier) {
+            temp = tier.temp;
+            maxLoss = tier.maxLoss;
+            noiseRange = tier.noise || 0;
+        } else {
+            // Base "human temperature": higher = more willing to try non-best moves.
+            temp = 42;
+            if (ply < 8) temp = 105;
+            else if (ply < 24) temp = 52;
+            else if (ply < 44) temp = 38;
+
+            const falseStep = Math.random();
+            if (!forcedMate) {
+                if (inTrouble) {
+                    // A player who is losing searches for tricks, but also takes more risks.
+                    temp *= 1.15;
+                    if (falseStep < 0.08) temp *= 2.4;
+                } else if (falseStep < 0.06) {
+                    temp *= 2.7;
+                } else if (falseStep < 0.2) {
+                    temp *= 1.55;
+                }
+            }
+            maxLoss = 420;
+            noiseRange = 7;
         }
 
-        const maxLoss = forcedMate ? 0 : 420;
+        if (forcedMate) {
+            temp = 0.8;
+            maxLoss = 0;
+        }
+
         const choices = [];
         let total = 0;
         for (const item of scored) {
             const loss = best - item.score;
             if (loss > maxLoss) continue;
-            const noise = (Math.random() * 14) - 7;
+            const noise = noiseRange ? (Math.random() * 2 - 1) * noiseRange : 0;
             const weight = Math.exp((-loss + noise) / temp);
             if (!(weight > 0) || !Number.isFinite(weight)) continue;
             choices.push({ move: item.move, weight });
             total += weight;
         }
         if (!choices.length) {
-            return { move: scored[0].move, delay: 650 + Math.round(Math.random() * 350) };
+            return { move: scored[0].move, delay: tier ? tier.delayMin : 650 + Math.round(Math.random() * 350) };
         }
 
         let ticket = Math.random() * total;
@@ -590,6 +620,11 @@
                 chosen = choice.move;
                 break;
             }
+        }
+
+        if (tier) {
+            const delay = Math.round(tier.delayMin + Math.random() * (tier.delayMax - tier.delayMin));
+            return { move: chosen, delay };
         }
 
         // Thinking time: a little longer when there are many choices or the
@@ -623,6 +658,7 @@
         evaluate,
         pickBotMove,
         pickHumanMove,
+        BOT_TIERS,
         moveToSan,
         toFen,
         squareName,
@@ -679,10 +715,41 @@
     const overTitle = document.getElementById('over-title');
     const overSub = document.getElementById('over-sub');
     const overAgainBtn = document.getElementById('over-again-btn');
+    const overAnalyseBtn = document.getElementById('over-analyse-btn');
     const overModeBtn = document.getElementById('over-mode-btn');
     const overCloseBtn = document.getElementById('over-close-btn');
     const promoOverlay = document.getElementById('promo-overlay');
     const promoOptions = document.getElementById('promo-options');
+    const difficultyOverlay = document.getElementById('difficulty-overlay');
+    const difficultyOptions = document.getElementById('difficulty-options');
+    const difficultyBackBtn = document.getElementById('difficulty-back-btn');
+    const analyseBtn = document.getElementById('analyse-btn');
+    const reviewOverlay = document.getElementById('review-overlay');
+    const reviewResult = document.getElementById('review-result');
+    const reviewLoading = document.getElementById('review-loading');
+    const reviewLoadingText = document.getElementById('review-loading-text');
+    const reviewProgressBar = document.getElementById('review-progress-bar');
+    const reviewCancelBtn = document.getElementById('review-cancel-btn');
+    const reviewCloseBtn = document.getElementById('review-close-btn');
+    const reviewReport = document.getElementById('review-report');
+    const reviewBoard = document.getElementById('review-board');
+    const reviewBadge = document.getElementById('review-badge');
+    const reviewBadgeIcon = document.getElementById('review-badge-icon');
+    const reviewBadgeText = document.getElementById('review-badge-text');
+    const reviewMoveLabel = document.getElementById('review-move-label');
+    const reviewFirstBtn = document.getElementById('review-first-btn');
+    const reviewPrevBtn = document.getElementById('review-prev-btn');
+    const reviewNextBtn = document.getElementById('review-next-btn');
+    const reviewLastBtn = document.getElementById('review-last-btn');
+    const reviewWhiteName = document.getElementById('review-white-name');
+    const reviewBlackName = document.getElementById('review-black-name');
+    const reviewWhiteAcc = document.getElementById('review-white-acc');
+    const reviewBlackAcc = document.getElementById('review-black-acc');
+    const reviewClasses = document.getElementById('review-classes');
+    const reviewCoach = document.getElementById('review-coach');
+    const reviewGraph = document.getElementById('review-graph');
+    const reviewMoves = document.getElementById('review-moves');
+    const reviewMovesCount = document.getElementById('review-moves-count');
 
     const ui = {
         game: { active: false, mode: null },
@@ -697,6 +764,7 @@
         capturedByBlack: [],
         flip: false,
         playerColor: 'w',
+        botTier: 1,
         botThinking: false,
         botDepth: 0,
         promoMoves: null,
@@ -712,6 +780,7 @@
 
     const keyOf = (r, c) => r * 8 + c;
     const pieceImgSrc = (piece) => 'pieces/' + piece + '.svg';
+    const botTierFor = (tierNumber) => BOT_TIERS.find((t) => t.tier === tierNumber) || BOT_TIERS[0];
 
     // ---------------------------------------------------------
     // Sound (small synthesized effects, no files)
@@ -860,34 +929,60 @@
         }
 
         function handleLine(raw) {
-            const line = raw.trim();
-            if (!line) return;
-            if (line === 'uciok') {
-                worker.postMessage('setoption name Skill Level value 20');
-                worker.postMessage('setoption name Contempt value 0');
-                worker.postMessage('isready');
-                return;
-            }
-            if (line === 'readyok') {
-                ready = true;
-                sendNext();
-                return;
-            }
-            if (line.indexOf('info') === 0) {
-                if (pending && pending.onDepth) {
-                    const m = /(?:^|\s)depth (\d+)/.exec(line);
-                    if (m) pending.onDepth(Number(m[1]));
+            const lines = String(raw).split(/\r?\n/);
+            for (const rawLine of lines) {
+                const line = rawLine.trim();
+                if (!line) continue;
+                if (line === 'uciok') {
+                    worker.postMessage('setoption name Skill Level value 20');
+                    worker.postMessage('setoption name Contempt value 0');
+                    worker.postMessage('isready');
+                    continue;
                 }
-                return;
-            }
-            if (line.indexOf('bestmove') === 0) {
-                if (!pending) return;
-                clearTimeout(pending.timer);
-                const p = pending;
-                pending = null;
-                const uci = line.split(/\s+/)[1];
-                p.resolve(uci && uci !== '(none)' ? uci : null);
-                sendNext();
+                if (line === 'readyok') {
+                    ready = true;
+                    sendNext();
+                    continue;
+                }
+                if (line.indexOf('info') === 0) {
+                    if (pending) {
+                        const dm = /(?:^|\s)depth (\d+)/.exec(line);
+                        if (dm && pending.onDepth) pending.onDepth(Number(dm[1]));
+                        if (pending.withScore) {
+                            const sm = /(?:^|\s)score (cp|mate) (-?\d+)/.exec(line);
+                            if (sm) {
+                                const mm = /(?:^|\s)multipv (\d+)/.exec(line);
+                                const mpv = mm ? Number(mm[1]) : 1;
+                                if (!pending.scores) pending.scores = {};
+                                pending.scores[mpv] = { type: sm[1], value: Number(sm[2]) };
+                            }
+                        }
+                    }
+                    continue;
+                }
+                if (line.indexOf('bestmove') === 0) {
+                    if (!pending) continue;
+                    clearTimeout(pending.timer);
+                    const p = pending;
+                    pending = null;
+                    const parts = line.split(/\s+/);
+                    const uci = parts[1] && parts[1] !== '(none)' ? parts[1] : null;
+                    if (p.withScore) {
+                        const scores = p.scores || {};
+                        const first = scores[1] || null;
+                        const second = scores[2] || null;
+                        p.resolve({
+                            uci: uci,
+                            cp: first && first.type === 'cp' ? first.value : null,
+                            mate: first && first.type === 'mate' ? first.value : null,
+                            cp2: second && second.type === 'cp' ? second.value : null,
+                            mate2: second && second.type === 'mate' ? second.value : null
+                        });
+                    } else {
+                        p.resolve(uci);
+                    }
+                    sendNext();
+                }
             }
         }
 
@@ -920,15 +1015,17 @@
             if (!worker || !ready || pending || !queue.length) return;
             const req = queue.shift();
             pending = req;
+            worker.postMessage('setoption name MultiPV value ' + (req.withScore ? 2 : 1));
             worker.postMessage('position fen ' + req.fen);
-            worker.postMessage('go movetime ' + req.movetime);
+            if (req.depth) worker.postMessage('go depth ' + req.depth);
+            else worker.postMessage('go movetime ' + req.movetime);
             req.timer = setTimeout(() => {
                 if (pending === req) {
                     pending = null;
                     req.reject(new Error('Stockfish timed out'));
                     reset();
                 }
-            }, 15000);
+            }, req.withScore ? 30000 : 15000);
         }
 
         function reset() {
@@ -959,7 +1056,20 @@
             });
         }
 
-        return { getBestMove, reset };
+        function analyse(fen, movetime) {
+            return new Promise((resolve, reject) => {
+                try {
+                    ensureWorker();
+                } catch (err) {
+                    reject(err);
+                    return;
+                }
+                queue.push({ fen, onDepth: null, movetime: movetime || 250, withScore: true, resolve, reject, timer: null });
+                sendNext();
+            });
+        }
+
+        return { getBestMove, analyse, reset };
     })();
 
     function parseUciMove(s, uci, moves) {
@@ -1242,7 +1352,7 @@
         if (!active) {
             modeBadge.textContent = 'Choose a mode';
         } else if (mode === 'bot') {
-            modeBadge.textContent = 'vs Bot · Human-like';
+            modeBadge.textContent = 'vs Bot · ' + botTierFor(ui.botTier).name;
         } else if (mode === 'friend') {
             modeBadge.textContent = 'vs Friend';
         } else {
@@ -1263,7 +1373,8 @@
             if (mode === 'stockfish') {
                 return { name: 'Stockfish', subHtml: 'Elo <span class="infinity" aria-label="infinity">∞</span>' };
             }
-            return { name: 'Bot', sub: 'Human-like · plays ' + colorName };
+            const tier = botTierFor(ui.botTier);
+            return { name: 'Bot', sub: tier.name + ' · ' + tier.elo };
         };
         const topInfo = playerInfo(topColor);
         const bottomInfo = playerInfo(bottomColor);
@@ -1327,6 +1438,9 @@
         sideBtn.hidden = !active || mode === 'friend';
         sideBtn.textContent = ui.playerColor === 'w' ? 'Play as Black' : 'Play as White';
         sideBtn.disabled = !interactive || ui.history.length > 0;
+        const canAnalyse = active && over && ui.history.length > 0;
+        analyseBtn.hidden = !canAnalyse;
+        analyseBtn.disabled = !canAnalyse;
         flipBtn.disabled = false;
         boardEl.classList.toggle('can-grab', interactive && !ui.botThinking);
     }
@@ -1397,6 +1511,8 @@
         }
         overTitle.textContent = title;
         overSub.textContent = sub;
+        overAnalyseBtn.hidden = !ui.history.length;
+        overAnalyseBtn.disabled = !ui.history.length;
         overOverlay.classList.remove('hidden');
         playSound(soundKind);
     }
@@ -1562,7 +1678,7 @@
             return;
         }
 
-        const res = pickHumanMove(ui.state);
+        const res = pickHumanMove(ui.state, { tier: botTierFor(ui.botTier) });
         if (!res || !res.move) {
             ui.botThinking = false;
             updateHud();
@@ -1594,12 +1710,21 @@
         }
     }
 
-    function startGame(mode, keepSide) {
+    function startGame(mode, keepSide, tierIndex) {
         cancelPending();
+        closeReview();
         stockfish.reset();
         hideResultOverlay();
+        difficultyOverlay.classList.add('hidden');
         ui.game.mode = mode;
         ui.game.active = true;
+        if (mode === 'bot') {
+            if (typeof tierIndex === 'number' && tierIndex >= 1 && tierIndex <= BOT_TIERS.length) {
+                ui.botTier = tierIndex;
+            } else if (!keepSide) {
+                ui.botTier = 1;
+            }
+        }
         if (mode === 'friend') {
             ui.playerColor = 'w';
             ui.flip = false;
@@ -1633,8 +1758,10 @@
 
     function openModeChooser() {
         cancelPending();
+        closeReview();
         stockfish.reset();
         hideResultOverlay();
+        difficultyOverlay.classList.add('hidden');
         ui.game.active = false;
         ui.playerColor = 'w';
         ui.flip = false;
@@ -1656,6 +1783,395 @@
         renderCaptured();
         updateHighlights();
         updateHud();
+    }
+
+    function openDifficultyChooser() {
+        openModeChooser();
+        modeOverlay.classList.add('hidden');
+        difficultyOverlay.classList.remove('hidden');
+    }
+
+    function closeDifficultyChooser() {
+        difficultyOverlay.classList.add('hidden');
+        modeOverlay.classList.remove('hidden');
+    }
+
+    // ------------------------------------------------------------------
+    // Game Review (Stockfish)
+    // ------------------------------------------------------------------
+    const MOVE_CLASSES = [
+        { key: 'brilliant', label: 'Brilliant', icon: '!!' },
+        { key: 'great', label: 'Great', icon: '!' },
+        { key: 'best', label: 'Best', icon: '★' },
+        { key: 'excellent', label: 'Excellent', icon: '✓' },
+        { key: 'good', label: 'Good', icon: '✓' },
+        { key: 'book', label: 'Book', icon: '📖' },
+        { key: 'inaccuracy', label: 'Inaccuracy', icon: '?!' },
+        { key: 'mistake', label: 'Mistake', icon: '?' },
+        { key: 'miss', label: 'Miss', icon: '✗' },
+        { key: 'blunder', label: 'Blunder', icon: '??' }
+    ];
+    const PIECE_POINTS = { P: 1, N: 3, B: 3, R: 5, Q: 9, K: 0 };
+    const reviewUi = {
+        token: 0,
+        loading: false,
+        positions: [],
+        moves: [],
+        evals: [],
+        classes: [],
+        accuracy: { w: null, b: null },
+        counts: null,
+        index: 0,
+        flip: false
+    };
+
+    function moveToUci(move) {
+        const sq = (rc) => FILES[rc[1]] + (8 - rc[0]);
+        return sq(move.from) + sq(move.to) + (move.promo ? move.promo.toLowerCase() : '');
+    }
+
+    function mateAwareCp(cp, mate) {
+        if (mate !== null && mate !== undefined) {
+            const sign = mate > 0 ? 1 : -1;
+            return sign * (10000 - Math.min(Math.abs(mate), 50) * 10);
+        }
+        return typeof cp === 'number' ? cp : 0;
+    }
+
+    function clampNum(value, lo, hi) {
+        return Math.max(lo, Math.min(hi, value));
+    }
+
+    function winPercent(cp) {
+        const c = clampNum(cp, -1000, 1000);
+        return 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * c)) - 1);
+    }
+
+    function isSacrifice(positions, i) {
+        const move = reviewUi.moves[i].move;
+        const mover = move.piece[0];
+        const movedVal = PIECE_POINTS[move.piece[1]] || 0;
+        if (movedVal < 3) return false;
+        const after = positions[i + 1];
+        const opp = mover === 'w' ? 'b' : 'w';
+        const capturedVal = move.captured ? (PIECE_POINTS[move.captured[1]] || 0) : 0;
+        if (capturedVal >= movedVal) return false;
+        const oppMoves = legalMoves(after, opp);
+        for (const om of oppMoves) {
+            if (om.to[0] === move.to[0] && om.to[1] === move.to[1] && om.captured && om.captured[0] === mover) {
+                const attackerVal = PIECE_POINTS[om.piece[1]] || 0;
+                if (attackerVal < movedVal) return true;
+            }
+        }
+        return false;
+    }
+
+    function classifyMove(i) {
+        const beforeEval = reviewUi.evals[i];
+        const afterEval = reviewUi.evals[i + 1];
+        const mover = reviewUi.positions[i].turn;
+        const uci = moveToUci(reviewUi.moves[i].move);
+        const isBest = !!(beforeEval.uci && uci === beforeEval.uci);
+        const beforeMover = clampNum(beforeEval.forSide, -1500, 1500);
+        const afterMover = clampNum(mover === 'w' ? afterEval.white : -afterEval.white, -1500, 1500);
+        const cpLoss = Math.max(0, beforeMover - afterMover);
+        const winLoss = Math.max(0, winPercent(beforeMover) - winPercent(afterMover));
+        const ply = i;
+        let key;
+        if (cpLoss <= 5 || isBest) {
+            if (cpLoss <= 5 && isSacrifice(reviewUi.positions, i) && afterMover >= -40) key = 'brilliant';
+            else if (beforeEval.secondForSide !== null && (beforeEval.forSide - beforeEval.secondForSide) >= 100) key = 'great';
+            else if (ply < 6) key = 'book';
+            else key = 'best';
+        } else if (cpLoss <= 25) {
+            key = ply < 6 ? 'book' : 'excellent';
+        } else if (cpLoss <= 55) {
+            key = 'good';
+        } else {
+            const missedMate = beforeEval.mate !== null && beforeEval.mate > 0;
+            const missedWin = beforeEval.forSide >= 200 && afterMover <= 80;
+            if ((missedMate || missedWin) && cpLoss >= 120) key = 'miss';
+            else if (cpLoss >= 260 || winLoss >= 18) key = 'blunder';
+            else if (cpLoss >= 110 || winLoss >= 9) key = 'mistake';
+            else key = 'inaccuracy';
+        }
+        const def = MOVE_CLASSES.find((c) => c.key === key) || MOVE_CLASSES[2];
+        return { key: def.key, label: def.label, icon: def.icon };
+    }
+
+    function reviewPlayerLabel(color) {
+        const colorName = color === 'w' ? 'White' : 'Black';
+        if (ui.game.mode === 'friend') return colorName;
+        if (color === ui.playerColor) return 'You (' + colorName + ')';
+        if (ui.game.mode === 'stockfish') return 'Stockfish';
+        return 'Bot (' + colorName + ')';
+    }
+
+    function reviewAccName(color) {
+        if (ui.game.mode === 'friend') return color === 'w' ? 'White' : 'Black';
+        if (color === ui.playerColor) return 'You';
+        if (ui.game.mode === 'stockfish') return 'Stockfish';
+        return 'Bot';
+    }
+
+    function classifyName(key) {
+        const def = MOVE_CLASSES.find((c) => c.key === key);
+        return def ? def.label.toLowerCase() : key;
+    }
+
+    function renderReviewBoard() {
+        const state = reviewUi.positions[reviewUi.index];
+        if (!state) return;
+        const flip = reviewUi.flip;
+        const frag = document.createDocumentFragment();
+        for (let dr = 0; dr < 8; dr++) {
+            for (let dc = 0; dc < 8; dc++) {
+                const r = flip ? 7 - dr : dr;
+                const c = flip ? 7 - dc : dc;
+                const sq = document.createElement('div');
+                sq.className = 'review-sq ' + ((r + c) % 2 === 0 ? 'light' : 'dark');
+                const piece = state.board[r][c];
+                if (piece) {
+                    const img = document.createElement('img');
+                    img.src = pieceImgSrc(piece);
+                    img.alt = '';
+                    img.draggable = false;
+                    sq.appendChild(img);
+                }
+                frag.appendChild(sq);
+            }
+        }
+        reviewBoard.replaceChildren(frag);
+    }
+
+    function renderReviewGraph() {
+        const vals = reviewUi.evals.map((ev) => clampNum(ev.white, -600, 600));
+        const n = vals.length - 1;
+        const w = 400, h = 96, pad = 8, mid = h / 2;
+        const xFor = (i) => (n <= 0 ? pad : pad + (i / n) * (w - pad * 2));
+        const yFor = (cp) => mid - (cp / 600) * (mid - pad);
+        const coords = vals.map((cp, i) => ({ x: xFor(i), y: yFor(cp) }));
+        const line = coords.map((p, i) => (i === 0 ? 'M ' : 'L ') + p.x.toFixed(1) + ' ' + p.y.toFixed(1)).join(' ');
+        const areaPath = 'M ' + coords[0].x.toFixed(1) + ' ' + mid + ' ' +
+            coords.map((p) => 'L ' + p.x.toFixed(1) + ' ' + p.y.toFixed(1)).join(' ') +
+            ' L ' + coords[coords.length - 1].x.toFixed(1) + ' ' + mid + ' Z';
+        let dots = '';
+        reviewUi.classes.forEach((info, idx) => {
+            if (['brilliant', 'great', 'miss', 'mistake', 'blunder'].indexOf(info.key) === -1) return;
+            const p = coords[idx + 1];
+            dots += '<circle class="review-graph-dot cls-' + info.key + '" cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="4"></circle>';
+        });
+        reviewGraph.innerHTML =
+            '<line x1="0" y1="' + mid + '" x2="' + w + '" y2="' + mid + '" class="review-graph-mid"></line>' +
+            '<path d="' + areaPath + '" class="review-graph-area"></path>' +
+            '<path d="' + line + '" class="review-graph-line"></path>' +
+            dots +
+            '<line id="review-graph-marker" x1="0" y1="0" x2="0" y2="' + h + '" class="review-graph-marker"></line>';
+    }
+
+    function updateReviewGraphMarker() {
+        const marker = document.getElementById('review-graph-marker');
+        if (!marker) return;
+        const n = reviewUi.evals.length - 1;
+        const w = 400, pad = 8;
+        const x = n <= 0 ? pad : pad + (reviewUi.index / n) * (w - pad * 2);
+        marker.setAttribute('x1', x.toFixed(1));
+        marker.setAttribute('x2', x.toFixed(1));
+    }
+
+    function renderReviewReport() {
+        reviewWhiteName.textContent = reviewAccName('w');
+        reviewBlackName.textContent = reviewAccName('b');
+        reviewWhiteAcc.textContent = reviewUi.accuracy.w === null ? '—' : Math.round(reviewUi.accuracy.w) + '%';
+        reviewBlackAcc.textContent = reviewUi.accuracy.b === null ? '—' : Math.round(reviewUi.accuracy.b) + '%';
+
+        let rows = '<div class="review-class-row review-class-head"><span>White</span><span>Move type</span><span>Black</span></div>';
+        for (const c of MOVE_CLASSES) {
+            const wc = reviewUi.counts.w[c.key] || 0;
+            const bc = reviewUi.counts.b[c.key] || 0;
+            rows += '<div class="review-class-row"><span class="rc-count' + (wc ? '' : ' is-zero') + '">' + wc + '</span>' +
+                '<span class="rc-label"><i class="rc-icon cls-' + c.key + '">' + c.icon + '</i>' + c.label + '</span>' +
+                '<span class="rc-count' + (bc ? '' : ' is-zero') + '">' + bc + '</span></div>';
+        }
+        reviewClasses.innerHTML = rows;
+
+        const lines = [];
+        for (const color of ['w', 'b']) {
+            const counts = reviewUi.counts[color];
+            const good = [];
+            const bad = [];
+            const goodKeys = ['brilliant', 'great', 'best', 'excellent', 'good', 'book'];
+            const badKeys = ['blunder', 'mistake', 'miss', 'inaccuracy'];
+            for (const key of goodKeys) {
+                if (counts[key]) good.push(counts[key] + ' ' + classifyName(key) + (counts[key] === 1 ? ' move' : ' moves'));
+            }
+            for (const key of badKeys) {
+                if (counts[key]) bad.push(counts[key] + ' ' + classifyName(key) + (counts[key] === 1 ? ' move' : ' moves'));
+            }
+            const acc = reviewUi.accuracy[color];
+            let line = reviewPlayerLabel(color) + ': ';
+            if (!good.length && !bad.length) {
+                line += 'no moves to review.';
+            } else {
+                line += good.length ? good.join(', ') : 'no strong moves';
+                if (bad.length) line += '. Errors: ' + bad.join(', ');
+                line += '.';
+            }
+            if (acc !== null) line += ' Accuracy ' + Math.round(acc) + '%.';
+            lines.push(line);
+        }
+        reviewCoach.innerHTML = '<p class="review-coach-title">Stockfish says</p>' +
+            lines.map((l) => '<p>' + l + '</p>').join('');
+
+        renderReviewGraph();
+
+        const n = reviewUi.moves.length;
+        reviewMovesCount.textContent = n + (n === 1 ? ' move' : ' moves');
+        let html = '';
+        for (let i = 0; i < n; i += 2) {
+            html += '<div class="review-move-row"><span class="review-move-num">' + (i / 2 + 1) + '.</span>';
+            for (let j = i; j < i + 2; j++) {
+                if (j < n) {
+                    const info = reviewUi.classes[j];
+                    html += '<button type="button" class="review-move-btn cls-' + info.key + '" data-ply="' + (j + 1) + '" title="' + info.label + '"><i class="rc-icon cls-' + info.key + '">' + info.icon + '</i><span>' + reviewUi.moves[j].san + '</span></button>';
+                } else {
+                    html += '<span class="review-move-empty"></span>';
+                }
+            }
+            html += '</div>';
+        }
+        reviewMoves.innerHTML = html;
+    }
+
+    function setReviewIndex(index) {
+        const n = reviewUi.moves.length;
+        reviewUi.index = clampNum(index, 0, n);
+        const idx = reviewUi.index;
+        renderReviewBoard();
+        if (idx === 0) {
+            reviewBadge.className = 'review-badge';
+            reviewBadgeIcon.textContent = '♟';
+            reviewBadgeText.textContent = 'Starting position';
+            reviewMoveLabel.textContent = 'Starting position';
+        } else {
+            const info = reviewUi.classes[idx - 1];
+            const mv = reviewUi.moves[idx - 1];
+            const moveNo = Math.floor((idx - 1) / 2) + 1;
+            const side = (idx - 1) % 2 === 0 ? 'White' : 'Black';
+            reviewBadge.className = 'review-badge cls-' + info.key;
+            reviewBadgeIcon.textContent = info.icon;
+            reviewBadgeText.textContent = info.label + ' · ' + mv.san;
+            reviewMoveLabel.textContent = 'Move ' + moveNo + ' · ' + side + ' · ' + mv.san;
+        }
+        reviewFirstBtn.disabled = reviewPrevBtn.disabled = idx <= 0;
+        reviewNextBtn.disabled = reviewLastBtn.disabled = idx >= n;
+        reviewMoves.querySelectorAll('.review-move-btn').forEach((btn) => {
+            btn.classList.toggle('is-current', Number(btn.dataset.ply) === idx);
+        });
+        updateReviewGraphMarker();
+    }
+
+    function closeReview() {
+        reviewUi.token += 1;
+        if (reviewUi.loading) {
+            reviewUi.loading = false;
+            stockfish.reset();
+        }
+        reviewOverlay.classList.add('hidden');
+    }
+
+    function startAnalysis() {
+        if (!ui.game.active || !ui.status.over || !ui.history.length) return;
+        hideResultOverlay();
+        const token = ++reviewUi.token;
+        const history = ui.history.slice();
+        const positions = [history[0].prevState];
+        for (const entry of history) positions.push(applyMove(positions[positions.length - 1], entry.move));
+        reviewUi.positions = positions;
+        reviewUi.moves = history.map((entry) => ({ san: entry.san, move: entry.move }));
+        reviewUi.evals = [];
+        reviewUi.classes = [];
+        reviewUi.accuracy = { w: null, b: null };
+        reviewUi.counts = { w: {}, b: {} };
+        reviewUi.index = 0;
+        reviewUi.flip = ui.game.mode !== 'friend' && ui.playerColor === 'b';
+        reviewUi.loading = true;
+        reviewResult.textContent = resultText();
+        reviewOverlay.classList.remove('hidden');
+        reviewReport.classList.add('hidden');
+        reviewLoading.classList.remove('hidden');
+        reviewProgressBar.style.width = '0%';
+        reviewLoadingText.textContent = 'Waking up Stockfish…';
+        const n = reviewUi.moves.length;
+        (async () => {
+            try {
+                for (let i = 0; i <= n; i++) {
+                    if (token !== reviewUi.token) return;
+                    if (i < n) {
+                        reviewLoadingText.textContent = 'Analysing move ' + (i + 1) + ' of ' + n + '…';
+                        reviewProgressBar.style.width = Math.round((i / (n + 1)) * 100) + '%';
+                    } else {
+                        reviewLoadingText.textContent = 'Checking the final position…';
+                        reviewProgressBar.style.width = '100%';
+                    }
+                    const state = positions[i];
+                    let res;
+                    const terminal = getStatus(state);
+                    if (terminal.over && !terminal.moves.length) {
+                        // Checkmate or stalemate: Stockfish has no move to search.
+                        res = terminal.reason === 'checkmate'
+                            ? { uci: null, cp: null, mate: 0, cp2: null, mate2: null }
+                            : { uci: null, cp: 0, mate: null, cp2: null, mate2: null };
+                    } else {
+                        res = await stockfish.analyse(toFen(state), 260);
+                    }
+                    if (token !== reviewUi.token) return;
+                    const forSide = mateAwareCp(res.cp, res.mate);
+                    const secondForSide = (res.cp2 !== null || res.mate2 !== null) ? mateAwareCp(res.cp2, res.mate2) : null;
+                    reviewUi.evals.push({
+                        uci: res.uci || null,
+                        cp: res.cp,
+                        mate: res.mate,
+                        forSide: forSide,
+                        white: state.turn === 'w' ? forSide : -forSide,
+                        secondForSide: secondForSide
+                    });
+                }
+                if (token !== reviewUi.token) return;
+                const counts = { w: {}, b: {} };
+                MOVE_CLASSES.forEach((c) => { counts.w[c.key] = 0; counts.b[c.key] = 0; });
+                const acpl = { w: 0, b: 0 };
+                const played = { w: 0, b: 0 };
+                reviewUi.classes = [];
+                for (let i = 0; i < n; i++) {
+                    const info = classifyMove(i);
+                    reviewUi.classes.push(info);
+                    const mover = reviewUi.positions[i].turn;
+                    counts[mover][info.key] += 1;
+                    const beforeMover = clampNum(reviewUi.evals[i].forSide, -1500, 1500);
+                    const afterEval = reviewUi.evals[i + 1];
+                    const afterMover = clampNum(mover === 'w' ? afterEval.white : -afterEval.white, -1500, 1500);
+                    acpl[mover] += Math.max(0, beforeMover - afterMover);
+                    played[mover] += 1;
+                }
+                reviewUi.counts = counts;
+                reviewUi.accuracy = {
+                    w: played.w ? clampNum(100 * Math.exp(-(acpl.w / played.w) / 220), 0, 100) : null,
+                    b: played.b ? clampNum(100 * Math.exp(-(acpl.b / played.b) / 220), 0, 100) : null
+                };
+                if (token !== reviewUi.token) return;
+                reviewUi.loading = false;
+                reviewLoading.classList.add('hidden');
+                reviewReport.classList.remove('hidden');
+                renderReviewReport();
+                setReviewIndex(n);
+            } catch (err) {
+                if (token !== reviewUi.token) return;
+                reviewUi.loading = false;
+                reviewLoadingText.textContent = 'Stockfish could not analyse this game. Press Close and try again.';
+                reviewProgressBar.style.width = '0%';
+            }
+        })();
     }
 
     function undoMove() {
@@ -1922,8 +2438,18 @@
     // Buttons and overlays
     // ---------------------------------------------------------
     modeOverlay.querySelectorAll('.mode-option').forEach((btn) => {
-        btn.addEventListener('click', () => startGame(btn.dataset.mode));
+        btn.addEventListener('click', () => {
+            if (btn.dataset.mode === 'bot') openDifficultyChooser();
+            else startGame(btn.dataset.mode);
+        });
     });
+
+    difficultyOptions.querySelectorAll('.difficulty-option').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            startGame('bot', false, Number(btn.dataset.tier));
+        });
+    });
+    difficultyBackBtn.addEventListener('click', closeDifficultyChooser);
 
     promoOptions.querySelectorAll('.promo-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -1943,6 +2469,34 @@
     });
 
     document.addEventListener('keydown', (event) => {
+        if (!reviewOverlay.classList.contains('hidden')) {
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                closeReview();
+            } else if (!reviewUi.loading) {
+                if (event.key === 'ArrowLeft') {
+                    event.preventDefault();
+                    setReviewIndex(reviewUi.index - 1);
+                } else if (event.key === 'ArrowRight') {
+                    event.preventDefault();
+                    setReviewIndex(reviewUi.index + 1);
+                } else if (event.key === 'Home') {
+                    event.preventDefault();
+                    setReviewIndex(0);
+                } else if (event.key === 'End') {
+                    event.preventDefault();
+                    setReviewIndex(reviewUi.moves.length);
+                }
+            }
+            return;
+        }
+        if (!difficultyOverlay.classList.contains('hidden')) {
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                closeDifficultyChooser();
+            }
+            return;
+        }
         if (event.key !== 'Escape') return;
         if (ui.promoMoves) {
             closePromotion();
@@ -1975,6 +2529,19 @@
     });
     overModeBtn.addEventListener('click', openModeChooser);
     overCloseBtn.addEventListener('click', hideResultOverlay);
+    overAnalyseBtn.addEventListener('click', startAnalysis);
+    analyseBtn.addEventListener('click', startAnalysis);
+    reviewCloseBtn.addEventListener('click', closeReview);
+    reviewCancelBtn.addEventListener('click', closeReview);
+    reviewFirstBtn.addEventListener('click', () => setReviewIndex(0));
+    reviewPrevBtn.addEventListener('click', () => setReviewIndex(reviewUi.index - 1));
+    reviewNextBtn.addEventListener('click', () => setReviewIndex(reviewUi.index + 1));
+    reviewLastBtn.addEventListener('click', () => setReviewIndex(reviewUi.moves.length));
+    reviewMoves.addEventListener('click', (event) => {
+        const btn = event.target.closest('.review-move-btn');
+        if (!btn) return;
+        setReviewIndex(Number(btn.dataset.ply));
+    });
 
     soundBtn.addEventListener('click', () => {
         sound.on = !sound.on;

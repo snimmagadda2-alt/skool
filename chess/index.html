@@ -69,6 +69,7 @@
                     <button id="resign-btn" type="button" class="btn btn-small btn-danger" disabled>Resign</button>
                     <button id="draw-btn" type="button" class="btn btn-small btn-ghost" disabled>Draw</button>
                     <button id="side-btn" type="button" class="btn btn-small span-2" disabled hidden>Play as Black</button>
+                    <button id="analyse-btn" type="button" class="btn btn-small btn-analyse span-2" disabled hidden>Analyse</button>
                     <button id="new-game-btn" type="button" class="btn span-2" disabled>New Game</button>
                     <button id="change-mode-btn" type="button" class="btn btn-ghost span-2" disabled>Change Mode</button>
                     <button id="sound-btn" type="button" class="btn btn-small btn-ghost span-2" aria-pressed="true">🔊 Sound: On</button>
@@ -90,9 +91,9 @@
             <div class="mode-options">
                 <button class="mode-option" data-mode="bot" type="button">
                     <span class="mode-icon" aria-hidden="true">🤖</span>
-                    <span class="mode-name">Play vs Bot</span>
-                    <span class="mode-elo">Human-like</span>
-                    <span class="mode-desc">You play White. The bot plays Black and thinks like a person.</span>
+                    <span class="mode-name">Play against Bot</span>
+                    <span class="mode-elo">10 levels</span>
+                    <span class="mode-desc">Pick a difficulty from Noob to Grandmaster [GM]. You can play White or Black.</span>
                 </button>
                 <button class="mode-option" data-mode="friend" type="button">
                     <span class="mode-icon" aria-hidden="true">👥</span>
@@ -119,8 +120,33 @@
             <p class="modal-sub" id="over-sub">White wins.</p>
             <div class="over-actions">
                 <button type="button" class="btn" id="over-again-btn">Play Again</button>
+                <button type="button" class="btn btn-analyse" id="over-analyse-btn">Analyse</button>
                 <button type="button" class="btn btn-ghost" id="over-mode-btn">Change Mode</button>
                 <button type="button" class="btn btn-ghost" id="over-close-btn">Review Board</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bot difficulty picker -->
+    <div id="difficulty-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="difficulty-title">
+        <div class="modal modal-wide difficulty-modal">
+            <p class="modal-eyebrow">Play against Bot</p>
+            <h2 id="difficulty-title">Choose bot difficulty</h2>
+            <p class="modal-sub">Higher tiers look further ahead and make fewer mistakes.</p>
+            <div class="difficulty-options" id="difficulty-options">
+                <button class="difficulty-option" data-tier="1" type="button"><span class="diff-rank">1</span><span class="diff-text"><span class="diff-title">Noob</span><span class="diff-elo">50-200 elo</span></span></button>
+                <button class="difficulty-option" data-tier="2" type="button"><span class="diff-rank">2</span><span class="diff-text"><span class="diff-title">Decent</span><span class="diff-elo">200-500 elo</span></span></button>
+                <button class="difficulty-option" data-tier="3" type="button"><span class="diff-rank">3</span><span class="diff-text"><span class="diff-title">Good</span><span class="diff-elo">550-700 elo</span></span></button>
+                <button class="difficulty-option" data-tier="4" type="button"><span class="diff-rank">4</span><span class="diff-text"><span class="diff-title">Amazing</span><span class="diff-elo">750-1000 elo</span></span></button>
+                <button class="difficulty-option" data-tier="5" type="button"><span class="diff-rank">5</span><span class="diff-text"><span class="diff-title">Insane</span><span class="diff-elo">1150-1300 elo</span></span></button>
+                <button class="difficulty-option" data-tier="6" type="button"><span class="diff-rank">6</span><span class="diff-text"><span class="diff-title">Arena Master</span><span class="diff-elo">1400-1600 elo</span></span></button>
+                <button class="difficulty-option" data-tier="7" type="button"><span class="diff-rank">7</span><span class="diff-text"><span class="diff-title">Chess Pro</span><span class="diff-elo">1700-2000 elo</span></span></button>
+                <button class="difficulty-option" data-tier="8" type="button"><span class="diff-rank">8</span><span class="diff-text"><span class="diff-title">Candidate Master [CM]</span><span class="diff-elo">2200-2300 elo</span></span></button>
+                <button class="difficulty-option" data-tier="9" type="button"><span class="diff-rank">9</span><span class="diff-text"><span class="diff-title">International Master [IM]</span><span class="diff-elo">2400-2500 elo</span></span></button>
+                <button class="difficulty-option" data-tier="10" type="button"><span class="diff-rank">10</span><span class="diff-text"><span class="diff-title">Grandmaster [GM]</span><span class="diff-elo">2500+ elo</span></span></button>
+            </div>
+            <div class="difficulty-foot">
+                <button class="btn btn-small btn-ghost" id="difficulty-back-btn" type="button">← Back</button>
             </div>
         </div>
     </div>
@@ -134,6 +160,73 @@
                 <button class="promo-btn" data-promo="R" type="button" aria-label="Rook"><img src="pieces/wR.svg" alt=""></button>
                 <button class="promo-btn" data-promo="B" type="button" aria-label="Bishop"><img src="pieces/wB.svg" alt=""></button>
                 <button class="promo-btn" data-promo="N" type="button" aria-label="Knight"><img src="pieces/wN.svg" alt=""></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Game review (Stockfish analysis) -->
+    <div id="review-overlay" class="overlay review-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="review-title">
+        <div class="review-shell">
+            <header class="review-head">
+                <div>
+                    <p class="modal-eyebrow">Stockfish · Game Review</p>
+                    <h2 id="review-title">Game Review</h2>
+                    <p class="review-result" id="review-result">&nbsp;</p>
+                </div>
+                <button type="button" class="btn btn-small btn-ghost" id="review-close-btn">Close</button>
+            </header>
+
+            <div class="review-loading" id="review-loading">
+                <div class="review-spinner" aria-hidden="true">♞</div>
+                <p class="review-loading-title">Stockfish is analysing your game…</p>
+                <p class="review-loading-sub" id="review-loading-text">Waking up the engine</p>
+                <div class="review-progress"><span id="review-progress-bar"></span></div>
+                <button type="button" class="btn btn-small btn-ghost" id="review-cancel-btn">Cancel</button>
+            </div>
+
+            <div class="review-report hidden" id="review-report">
+                <div class="review-top">
+                    <div class="review-board-col">
+                        <div class="review-badge" id="review-badge">
+                            <span class="review-badge-icon" id="review-badge-icon">♟</span>
+                            <span class="review-badge-text" id="review-badge-text">Starting position</span>
+                        </div>
+                        <div class="review-board-wrap">
+                            <div class="review-board" id="review-board" aria-label="Chess game review board"></div>
+                        </div>
+                        <div class="review-nav">
+                            <button type="button" class="review-nav-btn" id="review-first-btn" aria-label="First move">⏮</button>
+                            <button type="button" class="review-nav-btn" id="review-prev-btn" aria-label="Previous move">◀</button>
+                            <span class="review-move-label" id="review-move-label">Starting position</span>
+                            <button type="button" class="review-nav-btn" id="review-next-btn" aria-label="Next move">▶</button>
+                            <button type="button" class="review-nav-btn" id="review-last-btn" aria-label="Last move">⏭</button>
+                        </div>
+                    </div>
+                    <div class="review-summary-col">
+                        <div class="review-acc-row">
+                            <div class="review-acc-card white">
+                                <span class="review-acc-avatar"><img src="pieces/wK.svg" alt=""></span>
+                                <span class="review-acc-name" id="review-white-name">White</span>
+                                <span class="review-acc-value" id="review-white-acc">0%</span>
+                                <span class="review-acc-label">Accuracy</span>
+                            </div>
+                            <div class="review-acc-card black">
+                                <span class="review-acc-avatar"><img src="pieces/bK.svg" alt=""></span>
+                                <span class="review-acc-name" id="review-black-name">Black</span>
+                                <span class="review-acc-value" id="review-black-acc">0%</span>
+                                <span class="review-acc-label">Accuracy</span>
+                            </div>
+                        </div>
+                        <div class="review-classes" id="review-classes"></div>
+                        <div class="review-coach" id="review-coach"></div>
+                        <div class="review-graph-card">
+                            <div class="review-graph-head"><span>Evaluation</span><span>White advantage is above the line</span></div>
+                            <svg id="review-graph" class="review-graph" viewBox="0 0 400 96" preserveAspectRatio="none" aria-hidden="true"></svg>
+                        </div>
+                    </div>
+                </div>
+                <div class="review-moves-head"><span>Moves</span><span id="review-moves-count">0 moves</span></div>
+                <div class="review-moves" id="review-moves"></div>
             </div>
         </div>
     </div>
