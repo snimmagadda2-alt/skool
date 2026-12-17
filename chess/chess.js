@@ -1077,7 +1077,7 @@
     }
 
     function updateHighlights() {
-        const checkKing = ui.status && ui.status.check && !ui.status.over
+        const checkKing = ui.status && ui.status.check
             ? findKing(ui.state.board, ui.state.turn)
             : null;
         for (let r = 0; r < 8; r++) {

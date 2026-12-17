@@ -343,7 +343,7 @@
         } else if (game.advancing) {
             boardCaptionEl.textContent = 'Round complete — next round coming up…';
         } else {
-            boardCaptionEl.textContent = 'Aim and click to throw dart ' + (game.dartInRound + 1) + ' of ' + DARTS_PER_ROUND + '.';
+            boardCaptionEl.textContent = 'Click or tap the board to throw dart ' + (game.dartInRound + 1) + ' of ' + DARTS_PER_ROUND + '.';
         }
         lastAimText = '';
     }
