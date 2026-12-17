@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" href="../favicon.png">
+    <title>Chess</title>
+    <link rel="stylesheet" href="chess.css">
+</head>
+<body>
+    <main class="chess-shell">
+        <header class="chess-header">
+            <h1>♞ Chess</h1>
+            <p class="mode-badge" id="mode-badge">Choose a mode</p>
+        </header>
+
+        <section class="chess-layout">
+            <div class="board-wrap">
+                <div id="board" class="board" role="grid" aria-label="Chess board"></div>
+            </div>
+
+            <aside class="side-panel">
+                <div class="status-card" id="status-card">
+                    <span class="turn-dot is-hidden" id="turn-dot" aria-hidden="true"></span>
+                    <div>
+                        <p class="status-label">Status</p>
+                        <p class="status-text" id="status-text" aria-live="polite">Choose a mode to start.</p>
+                    </div>
+                </div>
+
+                <div class="players">
+                    <div class="player-row" id="player-top">
+                        <span class="player-swatch black" aria-hidden="true"></span>
+                        <span id="player-top-name">Black</span>
+                    </div>
+                    <div class="player-row" id="player-bottom">
+                        <span class="player-swatch white" aria-hidden="true"></span>
+                        <span id="player-bottom-name">White</span>
+                    </div>
+                </div>
+
+                <div class="actions">
+                    <button id="new-game-btn" type="button" class="btn">New Game</button>
+                    <button id="change-mode-btn" type="button" class="btn btn-ghost">Change Mode</button>
+                </div>
+
+                <p class="hint">Click a piece, then click a highlighted square.</p>
+            </aside>
+        </section>
+    </main>
+
+    <a class="leave-btn" href="../games/"><span aria-hidden="true">←</span> Leave</a>
+
+    <div id="mode-overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="mode-title">
+        <div class="modal">
+            <p class="modal-eyebrow">Normal chess</p>
+            <h2 id="mode-title">Choose your game</h2>
+            <p class="modal-sub">A full game of chess with all the normal rules: castling, en passant and promotion.</p>
+            <div class="mode-options">
+                <button class="mode-option" data-mode="bot" type="button">
+                    <span class="mode-icon" aria-hidden="true">🤖</span>
+                    <span class="mode-name">Play vs Bot</span>
+                    <span class="mode-desc">You play White. The bot plays Black.</span>
+                </button>
+                <button class="mode-option" data-mode="friend" type="button">
+                    <span class="mode-icon" aria-hidden="true">👥</span>
+                    <span class="mode-name">Play vs Friend</span>
+                    <span class="mode-desc">Two players share this screen.</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="promo-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="promo-title">
+        <div class="modal modal-small">
+            <h2 id="promo-title">Promote pawn to</h2>
+            <div class="promo-options" id="promo-options">
+                <button class="promo-btn" data-promo="Q" type="button" aria-label="Queen">♛</button>
+                <button class="promo-btn" data-promo="R" type="button" aria-label="Rook">♜</button>
+                <button class="promo-btn" data-promo="B" type="button" aria-label="Bishop">♝</button>
+                <button class="promo-btn" data-promo="N" type="button" aria-label="Knight">♞</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="chess.js"></script>
+</body>
+</html>

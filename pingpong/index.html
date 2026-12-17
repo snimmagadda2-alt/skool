@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" href="../favicon.png">
+    <title>Ping Pong</title>
+    <link rel="stylesheet" href="pingpong.css">
+</head>
+<body>
+    <main class="pong-shell">
+        <header class="pong-header">
+            <h1>🏓 Ping Pong</h1>
+            <div class="scoreboard" aria-label="Score">
+                <span class="score-name you">You</span>
+                <span class="score-num" id="you-score">0</span>
+                <span class="score-sep">:</span>
+                <span class="score-num" id="bot-score">0</span>
+                <span class="score-name bot">Bot</span>
+            </div>
+            <p class="difficulty-label" id="difficulty-label">Choose a difficulty</p>
+        </header>
+
+        <div class="court-wrap">
+            <canvas id="court" width="900" height="580" aria-label="Ping pong court"></canvas>
+
+            <div class="court-overlay" id="menu-overlay">
+                <div class="overlay-card">
+                    <p class="overlay-eyebrow">Play against the bot</p>
+                    <h2>Choose difficulty</h2>
+                    <div class="difficulty-list" id="difficulty-list">
+                        <button type="button" class="difficulty-btn" data-level="0">
+                            <span class="diff-num">1</span>
+                            <span class="diff-name">Easy</span>
+                            <span class="diff-pips" aria-hidden="true">●○○○○</span>
+                        </button>
+                        <button type="button" class="difficulty-btn" data-level="1">
+                            <span class="diff-num">2</span>
+                            <span class="diff-name">Medium</span>
+                            <span class="diff-pips" aria-hidden="true">●●○○○</span>
+                        </button>
+                        <button type="button" class="difficulty-btn" data-level="2">
+                            <span class="diff-num">3</span>
+                            <span class="diff-name">Hard</span>
+                            <span class="diff-pips" aria-hidden="true">●●●○○</span>
+                        </button>
+                        <button type="button" class="difficulty-btn" data-level="3">
+                            <span class="diff-num">4</span>
+                            <span class="diff-name">Insane</span>
+                            <span class="diff-pips" aria-hidden="true">●●●●○</span>
+                        </button>
+                        <button type="button" class="difficulty-btn" data-level="4">
+                            <span class="diff-num">5</span>
+                            <span class="diff-name">Masters</span>
+                            <span class="diff-pips" aria-hidden="true">●●●●●</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="court-overlay hidden" id="result-overlay">
+                <div class="overlay-card">
+                    <p class="overlay-eyebrow" id="result-eyebrow">Game over</p>
+                    <h2 id="result-title">You win!</h2>
+                    <p class="result-score" id="result-score">7 : 0</p>
+                    <div class="result-actions">
+                        <button type="button" class="btn" id="again-btn">Play Again</button>
+                        <button type="button" class="btn btn-ghost" id="change-diff-btn">Change Difficulty</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <p class="controls-hint">Move your paddle with the mouse, touch, W/S, or ↑/↓. First to 7 points wins.</p>
+    </main>
+
+    <a class="leave-btn" href="../games/"><span aria-hidden="true">←</span> Leave</a>
+
+    <script src="pingpong.js"></script>
+</body>
+</html>

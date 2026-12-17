@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" href="../favicon.png">
+    <title>Darts</title>
+    <link rel="stylesheet" href="darts.css">
+</head>
+<body>
+    <main class="darts-shell">
+        <header class="darts-header">
+            <h1>🎯 Darts</h1>
+            <p class="subtitle">Click the board to throw. 5 rounds, 3 darts each.</p>
+        </header>
+
+        <section class="darts-layout">
+            <div class="board-panel">
+                <div class="board-wrap">
+                    <svg id="dartboard" viewBox="0 0 420 420" role="img" aria-label="Dartboard. Click to throw a dart."></svg>
+                </div>
+                <p class="board-caption" id="board-caption">Aim and click to throw dart 1 of 3.</p>
+            </div>
+
+            <aside class="score-panel">
+                <div class="stat-card total-card">
+                    <span class="stat-label">Total score</span>
+                    <span class="stat-value" id="total-score">0</span>
+                </div>
+
+                <div class="stats-row">
+                    <div class="stat-card">
+                        <span class="stat-label">Round</span>
+                        <span class="stat-value small" id="round-label">1 / 5</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-label">Darts left</span>
+                        <span class="stat-value small" id="darts-left">3</span>
+                    </div>
+                </div>
+
+                <div class="stat-card throws-card">
+                    <span class="stat-label">This round</span>
+                    <div class="throw-list" id="throw-list">
+                        <span class="throw-empty">No darts thrown yet</span>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <span class="stat-label">Last dart</span>
+                    <span class="last-dart" id="last-dart">—</span>
+                </div>
+
+                <button type="button" class="btn" id="reset-btn">Restart Game</button>
+            </aside>
+        </section>
+    </main>
+
+    <a class="leave-btn" href="../games/"><span aria-hidden="true">←</span> Leave</a>
+
+    <div id="result-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="final-title">
+        <div class="modal">
+            <p class="modal-eyebrow">Game over</p>
+            <h2 id="final-title">Final score</h2>
+            <p class="final-score" id="final-score">0</p>
+            <p class="final-note" id="final-note">15 darts thrown</p>
+            <button type="button" class="btn" id="play-again-btn">Play Again</button>
+        </div>
+    </div>
+
+    <script src="darts.js"></script>
+</body>
+</html>

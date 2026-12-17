@@ -1,0 +1,247 @@
+:root {
+    --ink: #eaf6ff;
+    --muted: #a3bfe6;
+    --blue: #38bdf8;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    margin: 0;
+    min-height: 100%;
+}
+
+html {
+    background: #040a1c;
+}
+
+body {
+    position: relative;
+    min-height: 100vh;
+    padding: 2rem 1.25rem 3.5rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow-x: hidden;
+    font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+    color: var(--ink);
+    background:
+        radial-gradient(circle at 15% 12%, rgba(56, 189, 248, 0.24), transparent 42%),
+        radial-gradient(circle at 85% 8%, rgba(129, 140, 248, 0.22), transparent 40%),
+        radial-gradient(circle at 50% 105%, rgba(14, 165, 233, 0.22), transparent 52%),
+        linear-gradient(160deg, #050b22 0%, #081433 45%, #040a1c 100%);
+    background-attachment: fixed;
+}
+
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+        radial-gradient(1.5px 1.5px at 12% 22%, rgba(255, 255, 255, 0.85), transparent),
+        radial-gradient(1.5px 1.5px at 27% 68%, rgba(160, 230, 255, 0.75), transparent),
+        radial-gradient(2px 2px at 44% 15%, rgba(255, 255, 255, 0.7), transparent),
+        radial-gradient(1.5px 1.5px at 63% 42%, rgba(160, 230, 255, 0.8), transparent),
+        radial-gradient(2px 2px at 78% 76%, rgba(255, 255, 255, 0.7), transparent),
+        radial-gradient(1.5px 1.5px at 91% 28%, rgba(170, 200, 255, 0.8), transparent),
+        radial-gradient(1.5px 1.5px at 8% 84%, rgba(255, 255, 255, 0.6), transparent),
+        radial-gradient(1.5px 1.5px at 55% 88%, rgba(150, 220, 255, 0.65), transparent);
+    animation: hub-twinkle 5s ease-in-out infinite alternate;
+}
+
+@keyframes hub-twinkle {
+    from { opacity: 0.45; }
+    to { opacity: 1; }
+}
+
+.hub-header {
+    position: relative;
+    width: 100%;
+    max-width: 1000px;
+    padding-top: 3rem;
+    margin-bottom: 2.2rem;
+    text-align: center;
+}
+
+.home-link {
+    position: absolute;
+    top: 0;
+    left: 0;
+    padding: 0.45rem 0.9rem;
+    border: 1px solid rgba(120, 210, 255, 0.45);
+    border-radius: 999px;
+    background: rgba(8, 24, 62, 0.72);
+    color: #bfe9ff;
+    font-size: 0.9rem;
+    font-weight: 700;
+    text-decoration: none;
+    transition: transform 180ms ease, box-shadow 180ms ease, color 180ms ease;
+}
+
+.home-link:hover,
+.home-link:focus-visible {
+    color: #ffffff;
+    transform: translateY(-2px);
+    box-shadow: 0 0 16px rgba(56, 189, 248, 0.55);
+}
+
+.eyebrow {
+    margin: 0 0 0.35rem;
+    color: #7dd3fc;
+    font-size: 0.82rem;
+    font-weight: 800;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+}
+
+.hub-title {
+    margin: 0;
+    font-size: clamp(2.6rem, 8vw, 4.4rem);
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    background: linear-gradient(180deg, #ffffff 10%, #7dd3fc 55%, #3b82f6 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 0 14px rgba(56, 189, 248, 0.55));
+}
+
+.hub-subtitle {
+    margin: 0.55rem 0 0;
+    color: var(--muted);
+    font-size: 1.05rem;
+}
+
+.game-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(235px, 1fr));
+    gap: 1.5rem;
+    width: 100%;
+    max-width: 1000px;
+}
+
+.game-card {
+    --accent: #56ccf2;
+    --accent-soft: rgba(86, 204, 242, 0.22);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 1.9rem 1.35rem 1.6rem;
+    overflow: hidden;
+    border: 2px solid rgba(96, 180, 255, 0.32);
+    border-radius: 1.4rem;
+    background: linear-gradient(165deg, rgba(22, 48, 104, 0.88), rgba(8, 20, 52, 0.94));
+    box-shadow:
+        0 14px 34px rgba(0, 6, 24, 0.55),
+        inset 0 1px 0 rgba(190, 235, 255, 0.18);
+    color: inherit;
+    text-align: center;
+    text-decoration: none;
+    transition: transform 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
+}
+
+.chess-card { --accent: #62d9ff; --accent-soft: rgba(98, 217, 255, 0.24); }
+.pong-card { --accent: #5df2c8; --accent-soft: rgba(93, 242, 200, 0.22); }
+.darts-card { --accent: #ff7a9c; --accent-soft: rgba(255, 122, 156, 0.22); }
+
+.card-glow {
+    position: absolute;
+    top: -55%;
+    left: 50%;
+    width: 130%;
+    aspect-ratio: 1;
+    transform: translateX(-50%);
+    background: radial-gradient(circle, var(--accent-soft), transparent 62%);
+    pointer-events: none;
+    transition: opacity 220ms ease;
+    opacity: 0.75;
+}
+
+.game-card:hover,
+.game-card:focus-visible {
+    transform: translateY(-7px);
+    border-color: var(--accent);
+    box-shadow:
+        0 0 26px var(--accent-soft),
+        0 20px 40px rgba(0, 6, 24, 0.62),
+        inset 0 1px 0 rgba(220, 245, 255, 0.25);
+    outline: none;
+}
+
+.game-card:focus-visible {
+    outline: 3px solid #ffe066;
+    outline-offset: 4px;
+}
+
+.card-icon {
+    position: relative;
+    font-size: 3.4rem;
+    line-height: 1.15;
+    filter: drop-shadow(0 0 14px var(--accent-soft));
+}
+
+.card-name {
+    position: relative;
+    font-size: 1.65rem;
+    font-weight: 900;
+    letter-spacing: 0.03em;
+    color: #f4fbff;
+}
+
+.card-desc {
+    position: relative;
+    flex: 1;
+    max-width: 26ch;
+    color: var(--muted);
+    font-size: 0.96rem;
+    line-height: 1.45;
+}
+
+.card-cta {
+    position: relative;
+    margin-top: 0.6rem;
+    padding: 0.55rem 1.2rem;
+    border: 1px solid var(--accent);
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.12);
+    color: #ffffff;
+    font-size: 0.95rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    transition: background 200ms ease, box-shadow 200ms ease;
+}
+
+.game-card:hover .card-cta,
+.game-card:focus-visible .card-cta {
+    background: var(--accent-soft);
+    box-shadow: 0 0 18px var(--accent-soft);
+}
+
+@media (max-width: 520px) {
+    body {
+        padding-top: 1.25rem;
+    }
+
+    .hub-header {
+        padding-top: 3.2rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body::before {
+        animation: none;
+    }
+
+    .game-card,
+    .home-link,
+    .card-cta,
+    .card-glow {
+        transition: none;
+    }
+}
