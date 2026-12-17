@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" href="favicon.png">
+    <title>Skollänker</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body data-advanced-level="1">
+        <button class="advanced-toggle" type="button" aria-label="Avancerad stil, nivå 1 av 5. Klicka för nivå 2." aria-describedby="advanced-level">
+                <img src="Tux in Blue Graduation Shirt.png" alt="">
+                <span id="advanced-level" aria-live="polite">Nivå 1/5</span>
+        </button>
+
+            <h1>Välkommen till Friskolan Länker</h1>
+    
+    <br>
+    
+            <h1>Friskolan/information</h1>
+    
+<br>
+
+            <div class="top-links">
+                <h1><a class="button" href="https://skolinfo.frisko.la" target="_blank" rel="noopener noreferrer">Skolinfo</a></h1>
+                <h1><a class="button" href="https://calendar.google.com/calendar/u/0/r?pli=1" target="_blank" rel="noopener noreferrer">Kalendarium</a></h1>
+            </div>
+
+    <br>
+    
+            <h1>Prov Länker:</h1>
+    
+    <br>
+
+            <h1><a class="button" href="https://exam.net" target="_blank" rel="noopener noreferrer">Exam.net</a></h1>
+
+             <br> 
+             
+            <h1>Elev Spel :)</h1>  
+           <div class="top-links">
+                <h1><a class="button" href="https://www.blooket.com" target="_blank" rel="noopener noreferrer">Blooket</a></h1>
+                <h1><a class="button" href="https://www.skribble.io" target="_blank" rel="noopener noreferrer">Skribble</a></h1>
+                <h1><a class="button" href="https://quizkeen.vercel.app" target="_blank" rel="noopener noreferrer">Quizkeen</a></h1>
+            </div> 
+            
+            <br>
+            
+             <h1>Support/Hjälp</h1>
+             <h2>Fråga ett lärare</h2>
+
+        <script>
+                const advancedToggle = document.querySelector('.advanced-toggle');
+                const advancedLevel = document.querySelector('#advanced-level');
+
+                advancedToggle.addEventListener('click', () => {
+                        const currentLevel = Number(document.body.dataset.advancedLevel);
+                        const nextLevel = currentLevel % 5 + 1;
+
+                        document.body.dataset.advancedLevel = nextLevel;
+                        advancedLevel.textContent = `Nivå ${nextLevel}/5`;
+                        advancedToggle.setAttribute(
+                                'aria-label',
+                                `Avancerad stil, nivå ${nextLevel} av 5. Klicka för nivå ${nextLevel % 5 + 1}.`
+                        );
+                });
+        </script>
+</body>
+</html>

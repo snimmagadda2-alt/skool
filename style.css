@@ -1,0 +1,146 @@
+    body {
+        min-height: 100vh;
+        margin: 0;
+        padding: 1rem;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+        background-image: url('Academic S-Graduation Banner.png');
+        background-size: cover;
+        background-position: center;
+        background-repeat: no-repeat;
+        background-attachment: fixed;
+    }
+
+    .advanced-toggle {
+        position: fixed;
+        z-index: 1;
+        top: 1rem;
+        left: 1rem;
+        display: grid;
+        justify-items: center;
+        gap: 0.25rem;
+        width: 5.5rem;
+        padding: 0.4rem;
+        border: 2px solid #fff;
+        border-radius: 0.5rem;
+        background: rgba(3, 19, 65, 0.9);
+        color: #fff;
+        font: inherit;
+        cursor: pointer;
+        box-shadow: 0 3px 12px rgba(0, 0, 0, 0.35);
+        transition: transform 200ms ease, box-shadow 200ms ease, border-radius 200ms ease;
+    }
+
+    .advanced-toggle img {
+        display: block;
+        width: 100%;
+        aspect-ratio: 1;
+        object-fit: cover;
+        border-radius: 0.25rem;
+    }
+
+    .advanced-toggle span {
+        font-size: 0.8rem;
+        font-weight: 700;
+    }
+
+    .advanced-toggle:hover,
+    .advanced-toggle:focus-visible {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    }
+
+    .advanced-toggle:focus-visible {
+        outline: 3px solid #ffdc52;
+        outline-offset: 3px;
+    }
+
+    h1, h2, .button {
+        display: inline-block;
+        color: #12f4ed;
+        transition: color 200ms ease, transform 200ms ease;
+    }
+
+    .top-links {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 1rem;
+        flex-wrap: wrap;
+    }
+
+    .button {
+        padding: 0.5rem 0.9rem;
+        border: 2px solid currentColor;
+        text-decoration: none;
+    }
+
+    h1:hover, h2:hover, .button:hover,
+    h1:focus-within, h2:focus-within, .button:focus-visible {
+        color: #1ed640;
+        transform: translateY(-3px);
+    }
+
+    body[data-advanced-level="2"] .button {
+        padding: 0.65rem 1rem;
+        border-radius: 0.5rem;
+        background: rgba(3, 19, 65, 0.48);
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28);
+    }
+
+    body[data-advanced-level="3"] h1,
+    body[data-advanced-level="3"] h2 {
+        text-shadow: 0 2px 8px #00133d;
+    }
+
+    body[data-advanced-level="3"] .button {
+        border-width: 3px;
+        border-radius: 0.75rem;
+        background: linear-gradient(135deg, rgba(0, 38, 112, 0.92), rgba(0, 110, 150, 0.78));
+    }
+
+    body[data-advanced-level="4"] .top-links {
+        gap: 1.5rem;
+    }
+
+    body[data-advanced-level="4"] .button {
+        padding: 0.75rem 1.2rem;
+        border-radius: 1rem;
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25), 0 6px 16px rgba(0, 0, 0, 0.35);
+    }
+
+    body[data-advanced-level="4"] .advanced-toggle,
+    body[data-advanced-level="5"] .advanced-toggle {
+        border-radius: 1rem;
+    }
+
+    body[data-advanced-level="5"] h1,
+    body[data-advanced-level="5"] h2 {
+        text-shadow: 0 2px 4px #00133d, 0 0 16px rgba(18, 244, 237, 0.75);
+    }
+
+    body[data-advanced-level="5"] .button {
+        padding: 0.85rem 1.35rem;
+        border: 3px solid #fff;
+        border-radius: 1.25rem;
+        background: linear-gradient(135deg, #06378e, #087b9e);
+        box-shadow: 0 0 0 3px rgba(18, 244, 237, 0.35), 0 8px 20px rgba(0, 0, 0, 0.45);
+    }
+
+    body[data-advanced-level="5"] .top-links {
+        gap: 1.75rem;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        h1, h2, .button {
+            transition: none;
+        }
+
+        .advanced-toggle {
+            transition: none;
+        }
+    }
