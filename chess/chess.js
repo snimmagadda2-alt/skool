@@ -934,8 +934,11 @@
                 const line = rawLine.trim();
                 if (!line) continue;
                 if (line === 'uciok') {
+                    // Full-strength Stockfish 19 settings.
                     worker.postMessage('setoption name Skill Level value 20');
-                    worker.postMessage('setoption name Contempt value 0');
+                    worker.postMessage('setoption name UCI_LimitStrength value false');
+                    worker.postMessage('setoption name Hash value 64');
+                    worker.postMessage('setoption name MultiPV value 1');
                     worker.postMessage('isready');
                     continue;
                 }
@@ -989,7 +992,7 @@
         function ensureWorker() {
             if (worker) return;
             ready = false;
-            const w = new Worker('stockfish/stockfish.js');
+            const w = new Worker('stockfish/stockfish-19-lite-single.js');
             worker = w;
             w.onmessage = (event) => {
                 if (worker !== w) return;
@@ -1051,7 +1054,7 @@
                     reject(err);
                     return;
                 }
-                queue.push({ fen, onDepth, movetime: movetime || 850, resolve, reject, timer: null });
+                queue.push({ fen, onDepth, movetime: movetime || 2000, resolve, reject, timer: null });
                 sendNext();
             });
         }
